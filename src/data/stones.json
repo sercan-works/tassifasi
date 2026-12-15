@@ -1,0 +1,162 @@
+[
+  {
+    "slug": "ametist", "name": "Ametist", "mineral": "Kuvars ailesi", "mohs": "7",
+    "chakras": ["ucuncu-goz", "tac"], "zodiac": ["balik", "kova", "basak", "oglak"], "intentions": ["huzur", "sezgi", "koruma"], "element": "Hava",
+    "art": "ham", "palette": { "base": "#8E6BB8", "light": "#DCCBF0", "dark": "#4F3478" }, "pattern": "clear",
+    "line": "Dinginliğin mor taşı.",
+    "text": "Mor tonlarıyla sakinliğin simgesi sayılan ametist, meditasyon köşelerinin ve başucu sehpalarının vazgeçilmezidir. Gelenekte zihni yatıştırmak ve huzurlu uykuya eşlik etmek niyetiyle kullanılır.",
+    "care": "Uzun süre doğrudan güneş ışığında bırakmayın; rengi açılabilir. Yumuşak, kuru bir bezle silebilirsiniz."
+  },
+  {
+    "slug": "pembe-kuvars", "name": "Pembe Kuvars", "mineral": "Kuvars ailesi", "mohs": "7",
+    "chakras": ["kalp"], "zodiac": ["boga", "terazi"], "intentions": ["ask", "huzur"], "element": "Su",
+    "art": "yuvarlanmis", "palette": { "base": "#E7A6B4", "light": "#F8DFE5", "dark": "#B26A7C" }, "pattern": "clear",
+    "line": "Koşulsuz sevginin taşı.",
+    "text": "Yumuşak pembesiyle sevginin ve şefkatin taşı olarak bilinir. Kendine nazik davranmayı hatırlatsın diye taşınır; sevdiklere en çok hediye edilen taşlardandır.",
+    "care": "Güneşte uzun süre kalırsa solabilir. Ilık suyla kısa süre durulayıp kurulayabilirsiniz."
+  },
+  {
+    "slug": "seffaf-kuvars", "name": "Şeffaf Kuvars", "mineral": "Kaya kristali", "mohs": "7",
+    "chakras": ["tac"], "zodiac": ["koc", "aslan", "yay", "kova"], "intentions": ["odak", "enerji"], "element": "Tümü",
+    "art": "kule", "palette": { "base": "#CFE0E3", "light": "#F7FBFB", "dark": "#7D979C" }, "pattern": "clear",
+    "line": "Berraklığın ve niyetin taşı.",
+    "text": "Kaya kristali olarak da bilinen şeffaf kuvars, berraklığı ve netliği temsil eder. Gelenekte niyeti güçlendirdiğine ve diğer taşlarla birlikte kullanıldığında onlara eşlik ettiğine inanılır.",
+    "care": "Sert ve dayanıklıdır. Suyla durulayabilir, ay ışığında dinlendirebilirsiniz."
+  },
+  {
+    "slug": "sitrin", "name": "Sitrin", "mineral": "Kuvars ailesi", "mohs": "7",
+    "chakras": ["solar", "sakral"], "zodiac": ["ikizler", "koc", "aslan", "basak"], "intentions": ["bolluk", "enerji"], "element": "Ateş",
+    "art": "ham", "palette": { "base": "#E6B24C", "light": "#F8E6B4", "dark": "#A8731E" }, "pattern": "clear",
+    "line": "Güneşin ve bereketin taşı.",
+    "text": "Bal rengi tonlarıyla güneşi andırır; bolluğun ve neşenin taşı olarak bilinir. İş yerlerinde ve kasa yanında bulundurulması gelenektir. Doğal sitrin açık tonludur; koyu turuncu olanlar çoğu zaman ısıl işlem görmüş ametisttir.",
+    "care": "Güneşte uzun süre bırakmayın. Kuru bezle silmek yeterlidir."
+  },
+  {
+    "slug": "kaplan-gozu", "name": "Kaplan Gözü", "mineral": "Kuvars (lifli yapı)", "mohs": "7",
+    "chakras": ["solar", "kok"], "zodiac": ["aslan", "oglak"], "intentions": ["enerji", "koruma", "odak"], "element": "Toprak",
+    "art": "yuvarlanmis", "palette": { "base": "#B47A34", "light": "#E8C487", "dark": "#5E3A14", "accent": "#F2D492" }, "pattern": "chatoyant",
+    "line": "Cesaretin ve odağın taşı.",
+    "text": "Işıkta dalgalanan altın çizgileri kedi gözü gibi parlar. Cesaret ve kararlılık taşı olarak bilinir; önemli günlerde yanında taşınması gelenektir.",
+    "care": "Dayanıklıdır. Nemli bezle silip kurulayabilirsiniz."
+  },
+  {
+    "slug": "siyah-turmalin", "name": "Siyah Turmalin", "mineral": "Turmalin (şörl)", "mohs": "7–7,5",
+    "chakras": ["kok"], "zodiac": ["oglak", "terazi"], "intentions": ["koruma"], "element": "Toprak",
+    "art": "ham", "palette": { "base": "#3A3A42", "light": "#8C8C96", "dark": "#141418" }, "pattern": "striated",
+    "line": "Koruyan, topraklayan taş.",
+    "text": "Boyuna çizgili, mat siyah kristalleriyle tanınır. Gelenekte en bilinen koruma taşlarından biridir; evin girişinde ya da çalışma masasında bulundurulur.",
+    "care": "Kırılgan uçları olabilir; düşürmemeye özen gösterin. Kuru bezle silin."
+  },
+  {
+    "slug": "aventurin", "name": "Yeşil Aventurin", "mineral": "Kuvars (fuksit kapanımlı)", "mohs": "6,5–7",
+    "chakras": ["kalp"], "zodiac": ["boga", "basak"], "intentions": ["bolluk", "huzur"], "element": "Toprak",
+    "art": "yuvarlanmis", "palette": { "base": "#6FAE84", "light": "#CBE6D2", "dark": "#3A7350", "accent": "#E9F6EC" }, "pattern": "glitter",
+    "line": "Şansın ve yeni başlangıçların taşı.",
+    "text": "İçindeki minik pırıltılarıyla dikkat çeker. Şans taşı olarak bilinir; yeni bir işe, yeni bir eve ya da yolculuğa çıkarken yanında taşınır.",
+    "care": "Güneşte uzun süre bırakmayın. Ilık suyla durulayabilirsiniz."
+  },
+  {
+    "slug": "labradorit", "name": "Labradorit", "mineral": "Feldispat", "mohs": "6–6,5",
+    "chakras": ["ucuncu-goz", "tac"], "zodiac": ["akrep", "yay", "aslan"], "intentions": ["sezgi", "koruma"], "element": "Su",
+    "art": "kure", "palette": { "base": "#5D7280", "light": "#A9BCC7", "dark": "#2F3C45", "accent": "#5FC0E6", "accent2": "#E3C25A" }, "pattern": "sheen",
+    "line": "Işıkla oynayan büyü taşı.",
+    "text": "Gri yüzeyinde ışık açısına göre beliren mavi, yeşil ve altın yansımalarıyla büyüleyicidir. Sezgi ve dönüşüm taşı olarak bilinir.",
+    "care": "Darbeye karşı hassastır. Suda bekletmeyin; yumuşak bezle silin."
+  },
+  {
+    "slug": "ay-tasi", "name": "Ay Taşı", "mineral": "Feldispat (adularya)", "mohs": "6–6,5",
+    "chakras": ["sakral", "tac"], "zodiac": ["yengec", "terazi", "akrep"], "intentions": ["sezgi", "huzur"], "element": "Su",
+    "art": "kolye", "palette": { "base": "#E8E4DC", "light": "#FBFAF7", "dark": "#A9A49A", "accent": "#8FC3EA", "accent2": "#FFFFFF" }, "pattern": "sheen",
+    "line": "Döngülerin ve sezginin taşı.",
+    "text": "İçinden süzülen mavimsi ışıltısıyla ayı andırır. Döngülerin, yeni başlangıçların ve sezginin taşı olarak bilinir; dolunay geceleriyle özdeşleşmiştir.",
+    "care": "Hassastır; çizilmemesi için diğer takılardan ayrı saklayın. Kuru bezle silin."
+  },
+  {
+    "slug": "lapis-lazuli", "name": "Lapis Lazuli", "mineral": "Kayaç (lazurit, kalsit, pirit)", "mohs": "5–5,5",
+    "chakras": ["bogaz", "ucuncu-goz"], "zodiac": ["yay", "terazi", "boga"], "intentions": ["odak", "sezgi"], "element": "Hava",
+    "art": "bileklik", "palette": { "base": "#2F4FA2", "light": "#8EA5DD", "dark": "#18295E", "accent": "#E8C45A" }, "pattern": "flecks",
+    "line": "Bilgeliğin gece mavisi.",
+    "text": "Altın renkli pirit benekleriyle yıldızlı bir geceyi andırır. Antik çağlardan beri bilgelik ve doğruluk taşı olarak bilinir; kendini ifade etmeye eşlik eder.",
+    "care": "Suda bekletmeyin ve parfüm, krem gibi kimyasallardan uzak tutun."
+  },
+  {
+    "slug": "akuamarin", "name": "Akuamarin", "mineral": "Beril", "mohs": "7,5–8",
+    "chakras": ["bogaz"], "zodiac": ["balik", "kova", "ikizler"], "intentions": ["huzur", "odak"], "element": "Su",
+    "art": "yuvarlanmis", "palette": { "base": "#8CC9D6", "light": "#DDF1F5", "dark": "#4C93A4" }, "pattern": "clear",
+    "line": "Denizin sakin mavisi.",
+    "text": "Adını deniz suyundan alır; denizcilerin yol arkadaşı olarak bilinir. Sakin ve açık iletişimin, dinginliğin taşıdır. Marmara'nın kıyısından, denizin taşı.",
+    "care": "Dayanıklıdır. Ilık suyla durulayabilirsiniz."
+  },
+  {
+    "slug": "karneol", "name": "Karneol", "mineral": "Kalsedon", "mohs": "6,5–7",
+    "chakras": ["sakral"], "zodiac": ["koc", "aslan", "basak"], "intentions": ["enerji"], "element": "Ateş",
+    "art": "bileklik", "palette": { "base": "#D26A3A", "light": "#F3BC9C", "dark": "#8F3A16" }, "pattern": "clear",
+    "line": "Yaratıcılığın ateşi.",
+    "text": "Sıcak turuncu tonlarıyla canlılık ve yaratıcılık taşı olarak bilinir. Harekete geçmek, cesaretini toplamak isteyenlerin taşıdır.",
+    "care": "Dayanıklıdır. Suyla durulayıp kurulayabilirsiniz."
+  },
+  {
+    "slug": "hematit", "name": "Hematit", "mineral": "Demir oksit", "mohs": "5,5–6,5",
+    "chakras": ["kok"], "zodiac": ["koc", "kova"], "intentions": ["koruma", "odak"], "element": "Toprak",
+    "art": "bileklik", "palette": { "base": "#5B5E66", "light": "#C9CCD3", "dark": "#24262B" }, "pattern": "metallic",
+    "line": "Ayakları yere bastıran taş.",
+    "text": "Metalik parlaklığı ve ağırlığıyla hemen tanınır. Topraklanma taşı olarak bilinir; dağınık günlerde insanı bugüne, ana döndürdüğüne inanılır.",
+    "care": "Suya sokmayın; demir içerdiği için paslanabilir. Kuru bezle silin."
+  },
+  {
+    "slug": "obsidyen", "name": "Siyah Obsidyen", "mineral": "Volkanik cam", "mohs": "5–5,5",
+    "chakras": ["kok"], "zodiac": ["akrep", "yay"], "intentions": ["koruma"], "element": "Ateş",
+    "art": "kure", "palette": { "base": "#26272D", "light": "#7A7D88", "dark": "#0C0C0F" }, "pattern": "glossy",
+    "line": "Volkanın aynası.",
+    "text": "Lavın hızla soğumasıyla oluşan doğal bir camdır; Anadolu'da binlerce yıldır bilinir. Ayna gibi parlak yüzeyiyle koruma ve içe bakış taşı sayılır.",
+    "care": "Kenarları keskin olabilir ve darbeyle kırılabilir. Kuru bezle silin."
+  },
+  {
+    "slug": "amazonit", "name": "Amazonit", "mineral": "Feldispat (mikroklin)", "mohs": "6–6,5",
+    "chakras": ["kalp", "bogaz"], "zodiac": ["basak", "kova"], "intentions": ["huzur", "odak"], "element": "Su",
+    "art": "kolye", "palette": { "base": "#6CC1B2", "light": "#D0EEE8", "dark": "#2F7F72", "accent": "#F2FBF9" }, "pattern": "streaks",
+    "line": "Sakin konuşmanın taşı.",
+    "text": "Turkuaz ile yeşil arasındaki serin tonları ve beyaz damarlarıyla tanınır. Gelenekte kalbi ve sözü uyumlu kılan, sakinleştiren bir taş olarak bilinir.",
+    "care": "Darbeye karşı hassastır. Suda bekletmeyin."
+  },
+  {
+    "slug": "selenit", "name": "Selenit", "mineral": "Jips (alçıtaşı)", "mohs": "2",
+    "chakras": ["tac"], "zodiac": ["yengec", "boga"], "intentions": ["huzur", "koruma"], "element": "Hava",
+    "art": "cubuk", "palette": { "base": "#E2DCD0", "light": "#FFFFFF", "dark": "#9A9180" }, "pattern": "fibrous",
+    "line": "Arınmanın ipeksi ışığı.",
+    "text": "İpek gibi parlayan lifli yapısıyla ay ışığını andırır; adını ay tanrıçası Selene'den alır. Diğer taşları üzerinde dinlendirmek için kullanılması gelenektir.",
+    "care": "Suya kesinlikle sokmayın; suda çözünür. Çok yumuşaktır, kuru ve yumuşak bezle silin."
+  },
+  {
+    "slug": "florit", "name": "Gökkuşağı Florit", "mineral": "Kalsiyum florür", "mohs": "4",
+    "chakras": ["ucuncu-goz", "kalp"], "zodiac": ["balik", "oglak"], "intentions": ["odak"], "element": "Hava",
+    "art": "kule", "palette": { "base": "#9B86C6", "light": "#D8EDE0", "dark": "#4E3F7D", "accent": "#7CC4A0" }, "pattern": "bands",
+    "line": "Dağınık zihne düzen.",
+    "text": "Mor, yeşil ve şeffaf bantlarıyla gökkuşağını andırır. Odak ve düzen taşı olarak bilinir; ders ve çalışma masalarının sevilen taşıdır.",
+    "care": "Yumuşaktır, kolay çizilir. Suda bekletmeyin ve güneşten uzak tutun."
+  },
+  {
+    "slug": "malahit", "name": "Malahit", "mineral": "Bakır karbonat", "mohs": "3,5–4",
+    "chakras": ["kalp"], "zodiac": ["akrep", "oglak"], "intentions": ["koruma", "bolluk"], "element": "Toprak",
+    "art": "yuvarlanmis", "palette": { "base": "#2E8B5E", "light": "#8FD1A8", "dark": "#0F4A2E" }, "pattern": "rings",
+    "line": "Dönüşümün halkaları.",
+    "text": "Koyu ve açık yeşil halkalarıyla eşsiz bir desene sahiptir. Dönüşüm ve koruma taşı olarak bilinir.",
+    "care": "Suya sokmayın. Parlatılmış hâliyle güvenlidir; işlenmemiş tozunu solumaktan kaçının."
+  },
+  {
+    "slug": "yesim", "name": "Yeşim", "mineral": "Nefrit", "mohs": "6–6,5",
+    "chakras": ["kalp"], "zodiac": ["terazi", "boga"], "intentions": ["bolluk", "huzur"], "element": "Toprak",
+    "art": "yuvarlanmis", "palette": { "base": "#5E9C6E", "light": "#C4E0C8", "dark": "#2E5E3B" }, "pattern": "clear",
+    "line": "Uzun ömrün ve bereketin taşı.",
+    "text": "Yüzyıllardır Doğu'da değerli sayılan yeşim, bereket ve uzun ömürle özdeşleşmiştir. Sakin yeşiliyle dengenin taşıdır.",
+    "care": "Dayanıklıdır. Ilık suyla durulayıp kurulayabilirsiniz."
+  },
+  {
+    "slug": "kirmizi-jasp", "name": "Kırmızı Jasp", "mineral": "Kalsedon", "mohs": "6,5–7",
+    "chakras": ["kok", "sakral"], "zodiac": ["koc", "akrep"], "intentions": ["enerji", "koruma"], "element": "Ateş",
+    "art": "yuvarlanmis", "palette": { "base": "#A8432F", "light": "#D98B74", "dark": "#5E1E12" }, "pattern": "clear",
+    "line": "Sabrın ve dayanıklılığın taşı.",
+    "text": "Toprak kırmızısı tonlarıyla güç ve dayanıklılık taşı olarak bilinir. Uzun ve yorucu dönemlerde insana sabır verdiğine inanılır.",
+    "care": "Dayanıklıdır. Suyla durulayabilirsiniz."
+  }
+]

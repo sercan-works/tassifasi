@@ -1,0 +1,42 @@
+{
+  "categories": [
+    { "slug": "ham-taslar", "name": "Ham Taşlar", "line": "Doğanın elinden çıktığı gibi, işlenmemiş kristaller ve kümeler.", "cover": "ametist-ham-kume" },
+    { "slug": "yuvarlanmis-taslar", "name": "Yuvarlanmış Taşlar", "line": "Cebinizde, yastığınızın altında taşıyabileceğiniz pürüzsüz taşlar.", "cover": "pembe-kuvars-yuvarlanmis" },
+    { "slug": "bileklikler", "name": "Bileklikler", "line": "Doğal taş boncuklarla, her gün yanınızda.", "cover": "kaplan-gozu-bileklik" },
+    { "slug": "kolyeler", "name": "Kolyeler", "line": "Kalbe yakın taşınan tek taş kolyeler.", "cover": "labradorit-kolye" },
+    { "slug": "kule-ve-kureler", "name": "Kule & Küreler", "line": "Meditasyon köşenize ve çalışma masanıza.", "cover": "seffaf-kuvars-kule" },
+    { "slug": "setler", "name": "Setler & Hediyeler", "line": "Bir niyet etrafında bir araya gelmiş taşlar.", "cover": "cakra-seti" }
+  ],
+  "intentions": [
+    { "slug": "huzur", "name": "Huzur & Denge", "line": "Zihni yatıştırmak, günün telaşından bir adım geri çekilmek için." },
+    { "slug": "ask", "name": "Aşk & Şefkat", "line": "Kendine ve sevdiklerine yumuşak bir kalple yaklaşmak için." },
+    { "slug": "bolluk", "name": "Bolluk & Bereket", "line": "Yeni başlangıçlara, işe ve emeğe iyi niyetle eşlik etmesi için." },
+    { "slug": "koruma", "name": "Koruma & Topraklanma", "line": "Ayağını yere basmak, kendini güvende hissetmek için." },
+    { "slug": "odak", "name": "Odak & Netlik", "line": "Dağınık düşünceleri toparlamak, işine yoğunlaşmak için." },
+    { "slug": "enerji", "name": "Enerji & Cesaret", "line": "Harekete geçmek, kendine güvenmek ve yaratıcılık için." },
+    { "slug": "sezgi", "name": "Sezgi & İç Ses", "line": "İçindeki sesi dinlemek, rüyalara ve sezgilere kulak vermek için." }
+  ],
+  "chakras": [
+    { "slug": "kok", "name": "Kök Çakra", "sanskrit": "Muladhara", "color": "#B4473A", "place": "Omurganın dibi", "theme": "Güven, topraklanma, aidiyet" },
+    { "slug": "sakral", "name": "Sakral Çakra", "sanskrit": "Svadhisthana", "color": "#D27A3A", "place": "Göbeğin altı", "theme": "Yaratıcılık, akış, keyif" },
+    { "slug": "solar", "name": "Solar Pleksus", "sanskrit": "Manipura", "color": "#D9A93A", "place": "Mide bölgesi", "theme": "İrade, özgüven, cesaret" },
+    { "slug": "kalp", "name": "Kalp Çakra", "sanskrit": "Anahata", "color": "#5E9C6E", "place": "Göğsün ortası", "theme": "Sevgi, şefkat, bağ kurmak" },
+    { "slug": "bogaz", "name": "Boğaz Çakra", "sanskrit": "Vishuddha", "color": "#4F8FB8", "place": "Boğaz", "theme": "İfade, iletişim, doğruluk" },
+    { "slug": "ucuncu-goz", "name": "Üçüncü Göz", "sanskrit": "Ajna", "color": "#4E5AA6", "place": "Kaşların arası", "theme": "Sezgi, içgörü, berraklık" },
+    { "slug": "tac", "name": "Taç Çakra", "sanskrit": "Sahasrara", "color": "#8E6BB8", "place": "Başın tepesi", "theme": "Bütünlük, farkındalık, dinginlik" }
+  ],
+  "zodiac": [
+    { "slug": "koc", "name": "Koç", "symbol": "♈", "dates": "21 Mart – 19 Nisan" },
+    { "slug": "boga", "name": "Boğa", "symbol": "♉", "dates": "20 Nisan – 20 Mayıs" },
+    { "slug": "ikizler", "name": "İkizler", "symbol": "♊", "dates": "21 Mayıs – 20 Haziran" },
+    { "slug": "yengec", "name": "Yengeç", "symbol": "♋", "dates": "21 Haziran – 22 Temmuz" },
+    { "slug": "aslan", "name": "Aslan", "symbol": "♌", "dates": "23 Temmuz – 22 Ağustos" },
+    { "slug": "basak", "name": "Başak", "symbol": "♍", "dates": "23 Ağustos – 22 Eylül" },
+    { "slug": "terazi", "name": "Terazi", "symbol": "♎", "dates": "23 Eylül – 22 Ekim" },
+    { "slug": "akrep", "name": "Akrep", "symbol": "♏", "dates": "23 Ekim – 21 Kasım" },
+    { "slug": "yay", "name": "Yay", "symbol": "♐", "dates": "22 Kasım – 21 Aralık" },
+    { "slug": "oglak", "name": "Oğlak", "symbol": "♑", "dates": "22 Aralık – 19 Ocak" },
+    { "slug": "kova", "name": "Kova", "symbol": "♒", "dates": "20 Ocak – 18 Şubat" },
+    { "slug": "balik", "name": "Balık", "symbol": "♓", "dates": "19 Şubat – 20 Mart" }
+  ]
+}
