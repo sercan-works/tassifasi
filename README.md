@@ -5,15 +5,14 @@ ziyaretçi ürünleri “Sipariş listem”e ekler, liste tek dokunuşla hazır 
 
 - **Bağımlılık yok.** Yalnızca Node.js (20+) ile derlenir; npm paketi kurulmaz.
 - **Animasyonlar:** GSAP 3.15 (ScrollTrigger, SplitText, DrawSVG, Flip), `src/assets/vendor/gsap` içinde.
-- **Yayın:** `npm run deploy` siteyi derleyip `gh-pages` dalına gönderir; GitHub Pages bu daldan yayın yapar.
-  Alan adı (tassifasi.com) Cloudflare DNS'ten GitHub Pages'e yönlendirilmiştir.
+- **Yayın:** Cloudflare Workers (statik dosyalar). Repo Cloudflare'e bağlıdır: `main` dalına her push'ta
+  Cloudflare `node build.mjs` ile siteyi derler ve `npx wrangler deploy` ile `tassifasi` Worker'ına yayınlar.
 
 ## Çalıştırma
 
 ```bash
 npm run dev     # derler, http://localhost:4321 adresinde açar, değişiklikleri izler
 npm run build   # yalnızca dist/ klasörünü üretir
-npm run deploy  # derler ve canlıya alır (gh-pages dalı)
 ```
 
 ## Klasörler
@@ -30,7 +29,7 @@ src/
   lib/emblem.mjs     Ana sayfadaki animasyonlu amblem
   assets/            CSS, JS, fontlar, logo dosyaları, GSAP
 build.mjs            Derleyici + geliştirme sunucusu
-deploy.mjs           Yayın betiği (dist/ → gh-pages dalı)
+wrangler.jsonc       Worker ayarları (dist/ statik dosya olarak sunulur, 404 sayfası, sondaki /)
 ```
 
 ## Sık yapılan değişiklikler
@@ -62,15 +61,12 @@ Fotoğraf varsa illüstrasyonun yerine geçer, “görsel temsilidir” notu kal
 
 ## Yayın
 
-1. Değişikliği kaydedin ve kaynak kodu gönderin: `git commit -am "…" && git push`
-2. Canlıya alın: `npm run deploy` (GitHub Pages yaklaşık 1 dakikada günceller).
+Değişikliği `main` dalına göndermeniz yeterli: `git commit -am "…" && git push`.
+Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derleme 1–2 dakikada tamamlanır.
 
-İsterseniz her push'ta otomatik yayın için GitHub Actions eklenebilir; bunun için GitHub CLI oturumuna
-`workflow` yetkisi gerekir: `gh auth refresh -h github.com -s workflow`.
-
-DNS (Cloudflare, `tassifasi.com` bölgesi): kök alan adı GitHub Pages IP'lerine (A/AAAA), `www` ise
-`sercan-works.github.io` adresine (CNAME) yönlenir. Kayıtlar “DNS only” (gri bulut) durumdadır; HTTPS
-sertifikasını GitHub verir.
+- Worker: `tassifasi` (alan adları: `tassifasi.com`, `www.tassifasi.com`; `www` adresi kök alan adına 301 ile yönlenir).
+- Önbellek ve güvenlik başlıkları derleme sırasında `dist/_headers` dosyasına yazılır (`build.mjs`).
+- Bulunamayan adreslerde `404.html` 404 durum koduyla döner; `/koleksiyon` gibi adresler `/koleksiyon/` adresine yönlenir.
 
 ## E-ticarete geçiş için notlar
 

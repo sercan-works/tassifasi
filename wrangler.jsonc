@@ -1,0 +1,15 @@
+{
+  // Taş Şifası — yalnızca statik dosyalardan oluşan Worker.
+  // Cloudflare Workers Builds her push'ta "node build.mjs" ile dist/ üretir, ardından "npx wrangler deploy" ile yayınlar.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tassifasi",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

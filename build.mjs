@@ -101,8 +101,17 @@ async function build() {
     icons: [{ src: "/assets/img/brand/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/assets/img/brand/icon-512.png", sizes: "512x512", type: "image/png" }],
   }, null, 2));
   cpSync(join(SRC, "assets/img/brand/favicon.ico"), join(OUT, "favicon.ico"));
-  write("CNAME", new URL(site.url).hostname + "\n");
-  write(".nojekyll", "");
+  // Cloudflare Workers statik dosya başlıkları
+  write("_headers", [
+    "/assets/fonts/*", "  Cache-Control: public, max-age=31536000, immutable", "",
+    "/assets/vendor/*", "  Cache-Control: public, max-age=31536000, immutable", "",
+    "/assets/img/*", "  Cache-Control: public, max-age=604800", "",
+    "/*",
+    "  X-Content-Type-Options: nosniff",
+    "  Referrer-Policy: strict-origin-when-cross-origin",
+    "  X-Frame-Options: SAMEORIGIN",
+    "  Permissions-Policy: camera=(), microphone=(), geolocation=()", "",
+  ].join("\n"));
 
   console.log(`✓ ${pages.length + 1} sayfa, ${products.length + stones.length} illüstrasyon — ${Date.now() - t0} ms`);
 }
