@@ -65,6 +65,9 @@ Değişikliği `main` dalına göndermeniz yeterli: `git commit -am "…" && git
 Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derleme 1–2 dakikada tamamlanır.
 
 - Worker: `tassifasi` (alan adları: `tassifasi.com`, `www.tassifasi.com`; `www` adresi kök alan adına 301 ile yönlenir).
+  Alan adları Cloudflare panelinde Worker'a bağlı (Settings → Domains & Routes), `wrangler.jsonc` içinde değil;
+  `www` yönlendirmesi alan adının Redirect Rules bölümünde. Önizleme adresi: `tassifasi.sercantas1026.workers.dev`.
+- Dağıtım: Workers Builds. Derleme komutu `node build.mjs`, dağıtım komutu `npx wrangler deploy`, dal `main`.
 - Önbellek ve güvenlik başlıkları derleme sırasında `dist/_headers` dosyasına yazılır (`build.mjs`).
 - Bulunamayan adreslerde `404.html` 404 durum koduyla döner; `/koleksiyon` gibi adresler `/koleksiyon/` adresine yönlenir.
 
