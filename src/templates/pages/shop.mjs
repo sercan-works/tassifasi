@@ -39,8 +39,8 @@ export function collectionPage(ctx) {
           <span class="sr-only">Sırala</span>
           <select data-sort aria-label="Sırala">
             <option value="">Önerilen sıralama</option>
-            <option value="price-asc">Fiyat: düşükten yükseğe</option>
-            <option value="price-desc">Fiyat: yüksekten düşüğe</option>
+            ${ctx.products.some((p) => p.price != null) ? html`<option value="price-asc">Fiyat: düşükten yükseğe</option>
+            <option value="price-desc">Fiyat: yüksekten düşüğe</option>` : ""}
             <option value="name">İsim (A–Z)</option>
           </select>
           ${icon("chevron")}

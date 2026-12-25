@@ -116,7 +116,7 @@
   function message() {
     var lines = list.map(function (i) { return "• " + i.name + " × " + i.qty + (i.price ? " — " + money(i.price * i.qty) : ""); });
     return "Merhaba " + TS.name + ", sitenizden şu ürünler için sipariş vermek istiyorum:\n\n" + lines.join("\n") +
-      "\n\nAra toplam: " + money(total()) + (hasUnpriced() ? " (+ fiyatı sorulacak ürünler)" : "") +
+      (total() ? "\n\nAra toplam: " + money(total()) + (hasUnpriced() ? " (+ fiyatı sorulacak ürünler)" : "") : "\n\nFiyat bilgisi alabilir miyim?") +
       "\n\nAd Soyad:\nŞehir / İlçe:";
   }
 
@@ -140,7 +140,7 @@
         "</div>";
     }).join("");
     foot.hidden = false;
-    $("[data-list-total]").textContent = money(total()) + (hasUnpriced() ? " +" : "");
+    $("[data-list-total]").textContent = total() ? money(total()) + (hasUnpriced() ? " +" : "") : money(null);
     $("[data-list-send]").href = waLink(message());
   }
 
