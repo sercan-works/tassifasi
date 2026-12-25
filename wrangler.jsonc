@@ -1,15 +1,22 @@
 {
-  // Taş Şifası — yalnızca statik dosyalardan oluşan Worker.
+  // Taş Şifası — statik sayfalar (dist/) + mağaza API'si (worker/, yalnız /api/*) + D1 veritabanı.
   // Cloudflare Workers Builds her push'ta "node build.mjs" ile dist/ üretir, ardından "npx wrangler deploy" ile yayınlar.
+  // Şema değişikliği yayınla birlikte uygulanmaz: önce "npx wrangler d1 migrations apply tassifasi --remote".
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tassifasi",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
   },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tassifasi", "database_id": "04f03e67-a0a1-4fdc-996c-6b59d0e7f07f" }
+  ],
   "workers_dev": true,
   "preview_urls": false,
-  "observability": { "enabled": true }
+  "observability": { "enabled": true, "traces": { "enabled": true } }
 }

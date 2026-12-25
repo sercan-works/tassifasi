@@ -25,12 +25,13 @@ async function build() {
   // Şablonlar her derlemede taze yüklensin (izleme modunda önbelleği atlamak için sorgu ekleriz).
   const bust = `?t=${t0}`;
   const load = (p) => import(pathToFileURL(join(SRC, p)).href + bust);
-  const [{ renderArt }, { homePage }, { collectionPage, productPage }, content, studio] = await Promise.all([
+  const [{ renderArt }, { homePage }, { collectionPage, productPage }, content, studio, store] = await Promise.all([
     load("lib/art.mjs"),
     load("templates/pages/home.mjs"),
     load("templates/pages/shop.mjs"),
     load("templates/pages/content.mjs"),
     load("templates/pages/studio.mjs"),
+    load("templates/pages/store.mjs"),
   ]);
 
   const site = readJSON("site.json");
@@ -75,7 +76,7 @@ async function build() {
   cpSync(join(SRC, "assets"), join(OUT, "assets"), { recursive: true });
 
   const hash = createHash("sha1");
-  for (const f of ["css/site.css", "css/3d.css", "js/site.js", "js/motion.js", "js/calc.js", "js/atolye.js", "js/harita.js", "js/3d/stones.js", "js/3d/bracelet.js", "js/3d/hero.js"]) hash.update(readFileSync(join(SRC, "assets", f)));
+  for (const f of ["css/site.css", "css/3d.css", "css/magaza.css", "js/fiyat.js", "js/odeme.js", "js/siparis.js", "js/panel.js", "js/site.js", "js/motion.js", "js/calc.js", "js/atolye.js", "js/harita.js", "js/3d/stones.js", "js/3d/bracelet.js", "js/3d/hero.js"]) hash.update(readFileSync(join(SRC, "assets", f)));
   ctx.version = hash.digest("hex").slice(0, 8);
 
   // İllüstrasyonlar
@@ -100,6 +101,9 @@ async function build() {
     ...products.map((p) => [`urun/${p.slug}/index.html`, productPage(ctx, p), `/urun/${p.slug}/`, "0.7"]),
   ];
   for (const [file, html] of pages) write(file, html);
+  write("odeme/index.html", store.checkoutPage(ctx));
+  write("siparis/index.html", store.orderPage(ctx));
+  write("panel/index.html", store.adminPage(ctx));
   write("404.html", content.notFoundPage(ctx));
 
   // Sepet/liste için hafif ürün verisi (ileride e-ticaret API'si bunun yerini alacak)
@@ -107,7 +111,7 @@ async function build() {
 
   const today = new Date().toISOString().slice(0, 10);
   write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(([, , loc, pr]) => `  <url><loc>${site.url}${loc}</loc><lastmod>${today}</lastmod><priority>${pr}</priority></url>`).join("\n")}\n</urlset>\n`);
-  write("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`);
+  write("robots.txt", `User-agent: *\nAllow: /\nDisallow: /panel/\nDisallow: /odeme/\nDisallow: /siparis/\n\nSitemap: ${site.url}/sitemap.xml\n`);
   write("site.webmanifest", JSON.stringify({
     name: site.name, short_name: site.name, lang: "tr", start_url: "/", display: "standalone",
     background_color: "#F7F3EA", theme_color: "#F7F3EA",

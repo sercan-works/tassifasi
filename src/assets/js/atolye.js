@@ -3,6 +3,8 @@ import { BraceletStage } from "./3d/bracelet.js";
 import { stoneThumbs } from "./3d/stones.js";
 import { beadCount, beadWeight, arrange, julian, sunLongitude, signOf } from "./calc.js";
 
+import { tasarimCoz, bileklikFiyati, tl } from "./fiyat.js";
+
 const { stones, calc, signs } = JSON.parse(document.getElementById("ts-3d").textContent);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = $("[data-studio]"), form = $("[data-form]");
@@ -31,7 +33,11 @@ try {
 
 /* ── Taş karışımı ──
    mix: [{ stone, share, rep }]. "Tekrar eden" dizilimde rep (örüntüdeki adet), ötekilerde share (pay) kullanılır. */
-const rows = (list) => { const min = Math.min(...list.map((p) => p.share)); return list.map((p) => ({ ...p, rep: Math.min(3, Math.max(1, Math.round(p.share / min))) })); };
+// Satış açıkken seçili çapta fiyatı girilmemiş taş önerilmez ve eklenemez
+let shop = null;
+const onSale = (slug) => !shop?.acik || !!shop.boncuk[slug]?.[val("mm")];
+const saleOnly = (list) => { const l = list.filter((p) => onSale(p.stone)); return l.length ? l : list; };
+const rows = (all) => { const list = saleOnly(all); const min = Math.min(...list.map((p) => p.share)); return list.map((p) => ({ ...p, rep: Math.min(3, Math.max(1, Math.round(p.share / min))) })); };
 function suggested() {
   const m = val("mod");
   if (m === "tarif" && custom) return rows(custom);
@@ -54,7 +60,7 @@ function apply({ rethread = false, remember = true } = {}) {
 }
 /** Diziyi karışımdan baştan kurar. fresh: burcun/niyetin önerdiği karışıma döner. */
 function auto({ fresh = true, rethread = true } = {}) {
-  size = measure(); edited = false; if (fresh) mix = suggested();
+  size = measure(); edited = false; mix = fresh || !mix.length ? suggested() : saleOnly(mix);
   place(build()); selected = null; apply({ rethread });
 }
 /** Yeni taş sırasını mevcut boncukların üstüne yazar; değişmeyen boncuk yerinde kalır. */
@@ -117,7 +123,13 @@ function ui() {
   const soft = [...new Set(beads.map((b) => b.stone))].filter((s) => stones[s].soft).map((s) => stones[s].name), care = $("[data-care]");
   care.hidden = !soft.length; care.textContent = soft.length ? `${soft.join(", ")} yumuşak ya da suya duyarlıdır: duşta ve denizde çıkar, sert taşlara sürtmesinden kaçın.` : "";
   $("[data-undo]").disabled = !history.length;
-  dock(); mixUI(); strip(); share();
+  dock(); mixUI(); strip(); share(); price();
+}
+function price() {
+  const full = beads.length === size.n, t = shop && full ? tasarimCoz(encode(), shop) : null, f = t ? bileklikFiyati(t, shop) : null, out = $("[data-price]"), note = $("[data-price-note]");
+  out.textContent = !full ? "—" : f?.kurus ? tl(f.kurus) : "Fiyat sorunuz";
+  note.textContent = !full ? "Fiyat için ipi tamamla." : f?.kurus ? `${size.n} boncuk, işçilik dâhil. Ölçüne göre hazırlanır.` : shop?.acik && f ? `Bu ölçüde satışta değil: ${f.eksik.map((s) => stones[s]?.name || "metal ara boncuk").join(", ")}.` : "Listeye ekle, WhatsApp'tan fiyatını söyleyelim.";
+  $("[data-cart]").disabled = !full;
 }
 function dock() {
   const mine = own(), i = beads.findIndex((b) => b.id === selected), full = size && beads.length >= size.n;
@@ -125,7 +137,7 @@ function dock() {
   $("[data-dock-tools]").hidden = i < 0;
   stage?.cover($("[data-dock]").offsetHeight);
   $("[data-dock-text]").textContent = i >= 0 ? `${i + 1}. boncuk: ${stones[beads[i].stone].name}. Yerine koymak için bir taş seç.` : full ? "Bileklik doldu. Değiştirmek için bir boncuğa dokun." : "Bir taşa dokun, ipe takılsın.";
-  $$("[data-stone-pick]").forEach((b) => { b.disabled = i < 0 && full; });
+  $$("[data-stone-pick]").forEach((b) => { b.disabled = (i < 0 && full) || !onSale(b.dataset.stonePick); b.title = onSale(b.dataset.stonePick) ? "" : "Bu çapta satışta değil"; });
 }
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 function mixUI() {
@@ -147,7 +159,7 @@ function mixUI() {
   $("[data-mix-note]").textContent = own() ? (beads.length ? "" : "Henüz taş takmadın.") : edited ? "Sıra artık senin elinde. Başka taş koymak için bileklikte bir boncuğa dokun."
     : rep ? `Sayılar bir tekrardaki adet. Örüntü ${Math.floor(size.n / len)} kez dönüyor${over ? `, ${over} boncuk artıyor` : ", tam oturuyor"}.` : `Toplam ${size.n} boncuk sabit; birini artırınca öteki azalır.`;
   $("[data-reset]").hidden = own() || !edited; $(".mix__add").hidden = own() || edited;
-  $("[data-add-list]").replaceChildren(...Object.values(stones).filter((s) => !used.includes(s.slug)).map((s) => { const i = el("i", { className: "bead" }), b = el("button", { type: "button" }, i, s.name); paint(i, s.slug); b.dataset.mixAdd = s.slug; return b; }));
+  $("[data-add-list]").replaceChildren(...Object.values(stones).filter((s) => !used.includes(s.slug) && onSale(s.slug)).map((s) => { const i = el("i", { className: "bead" }), b = el("button", { type: "button" }, i, s.name); paint(i, s.slug); b.dataset.mixAdd = s.slug; return b; }));
 }
 function strip() {
   const ol = $("[data-strip]");
@@ -246,6 +258,13 @@ $("[data-link]").addEventListener("click", async (e) => {
   setTimeout(() => { b.textContent = old; }, 1800);
 });
 
+$("[data-cart]").addEventListener("click", () => {
+  const kod = encode(), t = shop && tasarimCoz(kod, shop), f = t && bileklikFiyati(t, shop); let img = "/assets/img/brand/emblem.webp", h = 0;
+  if (stage) { stage.finish(); img = stage.snapshot(220, 220).toDataURL("image/jpeg", .82); }
+  for (const c of kod) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0;
+  document.dispatchEvent(new CustomEvent("ts:add-item", { detail: { slug: `bileklik-${h.toString(36)}`, name: `Tasarımım, ${val("mm")} mm bileklik`, price: f?.kurus ? f.kurus / 100 : null, img, tasarim: kod } }));
+});
+
 /* ── Açılış ── */
 const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
 if (h.get("d")) {
@@ -262,3 +281,16 @@ if (h.get("d")) {
 // Paletteki küçük görseller gerçek 3B boncuktan çizilir
 if (stage) requestIdleCallbackSafe(() => { thumbs = stoneThumbs(Object.values(stones)); $$("[data-thumb]").forEach((el) => paint(el, el.dataset.thumb)); ui(); });
 function requestIdleCallbackSafe(f) { (window.requestIdleCallback || ((g) => setTimeout(g, 200)))(f, { timeout: 900 }); }
+// Katalog geç gelirse açılış beklemez; gelince satışta olmayan çap ve taşlar elenir
+window.TSShop?.then((K) => {
+  if (!K) return; shop = K;
+  if (K.acik) {
+    $$('[name="mm"]', form).forEach((r) => { r.disabled = !Object.values(K.boncuk).some((b) => b[r.value]); });
+    const mm = $('[name="mm"]:checked', form), ok = $$('[name="mm"]', form).filter((r) => !r.disabled);
+    if (mm.disabled && ok.length) { ok.sort((a, b) => Math.abs(a.value - mm.value) - Math.abs(b.value - mm.value))[0].checked = true; if (own()) resizeBeads(); else auto(); }
+    else if (!own() && !edited && mix.some((p) => !onSale(p.stone))) auto();
+    ["bakir", "altin", "gumus"].forEach((m) => { $(`[name="metal"][value="${m}"]`, form).disabled = !K.ayar.metal[m]; });
+    if ($('[name="metal"]:checked', form).disabled) { const m = $('[name="metal"]:not(:disabled)', form); if (m) m.checked = true; else $$('[name="ara"]', form).forEach((r) => { r.disabled = r.value !== "0"; }); }
+  }
+  ui();
+});

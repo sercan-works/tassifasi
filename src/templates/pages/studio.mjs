@@ -70,10 +70,12 @@ export function studioPage(ctx) {
 
       <p class="studio__care" data-care hidden></p>
     </form>
+    <div class="buy" data-buy><p><strong data-price>Fiyat sorunuz</strong><small data-price-note></small></p>
+      <button class="btn btn--lg" type="button" data-cart>${icon("bag")} Listeye ekle</button></div>
     <div class="studio__actions">
       <button class="btn btn--lg" type="button" data-rethread>Yeniden diz</button>
       <button class="btn btn--ghost btn--lg" type="button" data-undo disabled>Geri al</button>
-      <a class="btn btn--wa btn--lg" data-wa href="#" target="_blank" rel="noopener">${icon("whatsapp")} Tasarımı gönder</a>
+      <a class="btn btn--ghost btn--lg" data-wa href="#" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp'tan sor</a>
       <button class="btn btn--ghost btn--lg" type="button" data-shot>Görseli indir</button>
       <button class="btn btn--ghost btn--lg" type="button" data-link>Bağlantıyı kopyala</button>
     </div>

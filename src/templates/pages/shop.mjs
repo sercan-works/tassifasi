@@ -151,7 +151,7 @@ export function productPage(ctx, p) {
           <details>
             <summary>Sipariş ve teslimat${icon("chevron")}</summary>
             <div class="accordion__body">
-              <p>Ürünü listenize ekleyip “WhatsApp ile sipariş ver” butonuna dokunun ya da doğrudan bize yazın. Stok ve fiyatı teyit eder; ödeme ve kargo bilgilerini WhatsApp üzerinden paylaşırız.</p>
+              <p>Ürünü listenize ekleyip “WhatsApp ile sipariş ver” butonuna dokunun ya da doğrudan bize yazın. WhatsApp siparişlerinde stok ve fiyatı teyit eder; ödeme ve kargo bilgilerini WhatsApp üzerinden paylaşırız.</p>
               <p>Doğal taşların her biri eşsizdir; renk, desen ve boyut görselden farklılık gösterebilir.</p>
             </div>
           </details>

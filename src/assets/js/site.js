@@ -108,13 +108,13 @@
   function add(item, qty) {
     var found = list.find(function (i) { return i.slug === item.slug; });
     if (found) found.qty = Math.min(20, found.qty + qty);
-    else list.push({ slug: item.slug, name: item.name, price: item.price, img: item.img, qty: qty });
+    else list.push({ slug: item.slug, name: item.name, price: item.price, img: item.img, qty: qty, tasarim: item.tasarim });
     save();
     renderList();
   }
 
   function message() {
-    var lines = list.map(function (i) { return "• " + i.name + " × " + i.qty + (i.price ? " — " + money(i.price * i.qty) : ""); });
+    var lines = list.map(function (i) { return "• " + i.name + " × " + i.qty + (i.price ? " — " + money(i.price * i.qty) : "") + (i.tasarim ? "\n  " + TS.url + "/atolye/#" + i.tasarim : ""); });
     return "Merhaba " + TS.name + ", sitenizden şu ürünler için sipariş vermek istiyorum:\n\n" + lines.join("\n") +
       (total() ? "\n\nAra toplam: " + money(total()) + (hasUnpriced() ? " (+ fiyatı sorulacak ürünler)" : "") : "\n\nFiyat bilgisi alabilir miyim?") +
       "\n\nAd Soyad:\nŞehir / İlçe:";
@@ -131,9 +131,10 @@
       return;
     }
     body.innerHTML = list.map(function (i) {
+      var href = i.tasarim ? "/atolye/#" + i.tasarim : "/urun/" + i.slug + "/";
       return '<div class="line-item" data-slug="' + esc(i.slug) + '">' +
-        '<a class="line-item__img" href="/urun/' + esc(i.slug) + '/"><img src="' + esc(i.img) + '" alt="" width="60" height="60"></a>' +
-        '<div><a class="line-item__name" href="/urun/' + esc(i.slug) + '/">' + esc(i.name) + '</a>' +
+        '<a class="line-item__img" href="' + esc(href) + '"><img src="' + esc(i.img) + '" alt="" width="60" height="60"></a>' +
+        '<div><a class="line-item__name" href="' + esc(href) + '">' + esc(i.name) + '</a>' +
         '<p class="line-item__price">' + money(i.price) + (i.qty > 1 && i.price ? " · toplam " + money(i.price * i.qty) : "") + "</p></div>" +
         '<div class="line-item__side"><button class="line-item__remove" type="button" data-remove aria-label="' + esc(i.name) + ' ürününü çıkar">' + icon("trash") + "</button>" +
         '<div class="qty qty--sm"><button type="button" data-dec aria-label="Azalt">' + icon("minus") + '</button><input type="number" min="1" max="20" value="' + i.qty + '" aria-label="Adet" data-line-qty><button type="button" data-inc aria-label="Arttır">' + icon("plus") + "</button></div></div>" +
@@ -142,6 +143,10 @@
     foot.hidden = false;
     $("[data-list-total]").textContent = total() ? money(total()) + (hasUnpriced() ? " +" : "") : money(null);
     $("[data-list-send]").href = waLink(message());
+    // Satış açıksa ve her kalemin fiyatı belliyse siteden sipariş; değilse yalnız WhatsApp
+    var ready = !!(katalog && katalog.acik) && !hasUnpriced();
+    $("[data-list-pay]").hidden = !ready;
+    $("[data-list-note]").textContent = ready ? "Kargo bir sonraki adımda eklenir. Ödeme havale/EFT ile yapılır." : katalog && katalog.acik ? "Listenizde fiyatı sorulacak ürün var. Onu çıkarabilir ya da listeyi WhatsApp'tan gönderebilirsiniz." : "Listenizi WhatsApp'a gönderdiğinizde stok ve fiyatı teyit eder, ödeme ve kargo bilgilerini sizinle paylaşırız.";
   }
 
   function listEvents() {
@@ -187,25 +192,66 @@
       emit("ts:added", { img: img, button: btn });
     });
 
+    // Atölyeden gelen bileklik
+    doc.addEventListener("ts:add-item", function (e) { add(e.detail, 1); toast(e.detail.name); });
     window.addEventListener("storage", function (e) { if (e.key === KEY) { list = load(); updateCount(); renderList(); } });
   }
 
-  /* Liste açılınca güncel ad/fiyat bilgisi (ileride e-ticaret API'si) */
-  var refreshed = false;
+  /* Mağaza: fiyat ve stok /api/katalog'dan gelir. Yanıt yoksa ya da satış kapalıysa site WhatsApp ile çalışmayı sürdürür. */
+  var katalog = null;
+  var shopReady = window.fetch ? fetch("/api/katalog").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (K) {
+    katalog = K; applyShop(); return K;
+  }).catch(function () { return null; }) : Promise.resolve(null);
+  window.TSShop = shopReady;
+
+  function soldOut(p) { return p && p.stok === 0; }
+  function setPrice(btn, slug) {
+    var p = katalog.urun[slug];
+    btn.dataset.price = p && p.kurus ? p.kurus / 100 : "";
+    if (soldOut(p)) { btn.disabled = true; var t = btn.querySelector("span"); if (t) t.textContent = "Tükendi"; else btn.lastChild.textContent = " Tükendi"; }
+  }
+  function applyShop() {
+    var priced = false;
+    $$("[data-product]").forEach(function (c) {
+      var p = katalog.urun[c.dataset.slug];
+      if (p && p.gizli) { c.remove(); return; }
+      if (p && p.kurus) { priced = true; c.dataset.price = p.kurus / 100; $(".price", c).textContent = money(p.kurus / 100); }
+      setPrice($("[data-add]", c), c.dataset.slug);
+    });
+    var page = $("[data-product-page] [data-add]");
+    if (page) {
+      var q = katalog.urun[page.dataset.slug];
+      if (q && q.kurus) $(".product__price").textContent = money(q.kurus / 100);
+      setPrice(page, page.dataset.slug);
+      var stock = $("[data-product-page] .stock");
+      if (soldOut(q)) { stock.textContent = "Tükendi"; stock.classList.add("stock--low"); }
+      else if (q && q.stok && q.stok <= 3) { stock.textContent = "Son " + q.stok + " adet"; stock.classList.add("stock--low"); }
+      if (q && q.gizli) { page.disabled = true; stock.textContent = "Şu an satışta değil"; }
+    }
+    var sort = $("[data-sort]");
+    if (sort && priced && !$('[value="price-asc"]', sort)) sort.insertAdjacentHTML("beforeend", '<option value="price-asc">Fiyat: düşükten yükseğe</option><option value="price-desc">Fiyat: yüksekten düşüğe</option>');
+    refreshPrices();
+  }
+
+  /* Listedeki ad, görsel ve fiyatı günceller; kaldırılan ürünü düşürür. */
   function refreshPrices() {
-    if (refreshed || !list.length || !window.fetch) return;
-    refreshed = true;
-    fetch("/data/products.json").then(function (r) { return r.ok ? r.json() : []; }).then(function (data) {
-      var map = {};
-      data.forEach(function (p) { map[p.slug] = p; });
-      var changed = false;
-      list = list.filter(function (i) {
-        var p = map[i.slug];
-        if (!p) { changed = true; return false; }
-        if (p.price !== i.price || p.name !== i.name || p.img !== i.img) { i.price = p.price; i.name = p.name; i.img = p.img; changed = true; }
-        return true;
+    if (!list.length || !window.fetch) return;
+    Promise.all([
+      fetch("/data/products.json").then(function (r) { return r.ok ? r.json() : null; }),
+      shopReady,
+      list.some(function (i) { return i.tasarim; }) ? import("/assets/js/fiyat.js") : null
+    ]).then(function (v) {
+      if (!v[0]) return;
+      var map = {}, K = v[1], F = v[2];
+      v[0].forEach(function (p) { map[p.slug] = p; });
+      list = list.filter(function (i) { return i.tasarim || (map[i.slug] && !(K && K.urun[i.slug] && K.urun[i.slug].gizli)); });
+      list.forEach(function (i) {
+        if (i.tasarim) {
+          var t = K && F ? F.tasarimCoz(i.tasarim, K) : null, f = t ? F.bileklikFiyati(t, K) : null;
+          i.price = f && f.kurus ? f.kurus / 100 : null;
+        } else { var p = map[i.slug], u = K && K.urun[i.slug]; i.name = p.name; i.img = p.img; i.price = u && u.kurus && u.stok !== 0 ? u.kurus / 100 : null; }
       });
-      if (changed) { save(); renderList(); }
+      save(); renderList();
     }).catch(function () {});
   }
 

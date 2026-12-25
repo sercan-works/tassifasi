@@ -63,7 +63,8 @@ function drawer() {
     <div class="drawer__body" data-list-body></div>
     <div class="drawer__foot" data-list-foot hidden>
       <div class="drawer__total"><span>Ara toplam</span><strong data-list-total>0 ₺</strong></div>
-      <p class="drawer__note">Listenizi WhatsApp'a gönderdiğinizde stok ve fiyatı teyit eder, ödeme ve kargo bilgilerini sizinle paylaşırız.</p>
+      <p class="drawer__note" data-list-note></p>
+      <a class="btn btn--block btn--lg" data-list-pay href="/odeme/" hidden>Siparişi tamamla ${icon("arrow")}</a>
       <a class="btn btn--wa btn--block btn--lg" data-list-send href="#" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp ile sipariş ver</a>
       <button class="link-btn" type="button" data-list-clear>Listeyi temizle</button>
     </div>
@@ -115,7 +116,7 @@ function footer(ctx) {
 </footer>`;
 }
 
-export function layout(ctx, { title, description, path, bodyClass = "", content, jsonld, flip = false, noindex = false, modules = [] }) {
+export function layout(ctx, { title, description, path, bodyClass = "", content, jsonld, flip = false, noindex = false, modules = [], scripts = [], styles = [] }) {
   const fullTitle = title ? `${title} | ${ctx.site.name}` : `${ctx.site.name} — ${ctx.site.tagline}`;
   const desc = description || ctx.site.description;
   const url = ctx.site.url + path;
@@ -146,6 +147,7 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ""}
 <link rel="stylesheet" href="/assets/css/site.css?v=${ctx.version}">
 ${modules.length ? html`<link rel="stylesheet" href="/assets/css/3d.css?v=${ctx.version}">
 <link rel="modulepreload" href="/assets/vendor/three/three-0.188.0.min.js">` : ""}
+${styles.map((s) => html`<link rel="stylesheet" href="/assets/css/${s}?v=${ctx.version}">`)}
 <script>
   (function (d) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -177,7 +179,7 @@ ${flip ? raw('<script src="/assets/vendor/gsap/Flip.min.js" defer></script>') : 
 <script src="/assets/js/site.js?v=${ctx.version}" defer></script>
 <script src="/assets/js/motion.js?v=${ctx.version}" defer></script>
 ${modules.length ? raw(`<script type="application/json" id="ts-3d">${JSON.stringify(ctx.data3d).replace(/</g, "\\u003c")}</script>`) : ""}
-${modules.map((m) => html`<script type="module" src="/assets/js/${m}?v=${ctx.version}"></script>`)}
+${[...modules, ...scripts].map((m) => html`<script type="module" src="/assets/js/${m}?v=${ctx.version}"></script>`)}
 </body>
 </html>`;
 }

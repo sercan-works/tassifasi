@@ -138,11 +138,11 @@ export function aboutPage(ctx) {
 
 /* ───────────── İletişim + SSS ───────────── */
 export const FAQ = (ctx) => [
-  { q: "Nasıl sipariş verebilirim?", a: `Beğendiğiniz ürünleri “Listeye ekle” ile sipariş listenize ekleyin, ardından “WhatsApp ile sipariş ver” butonuna dokunun. Listeniz hazır bir mesaja dönüşür; stok, fiyat, ödeme ve kargo detaylarını WhatsApp üzerinden birlikte netleştiririz. Dilerseniz doğrudan ${ctx.site.phoneDisplay} numarasına da yazabilirsiniz.` },
+  { q: "Nasıl sipariş verebilirim?", a: `Beğendiğiniz ürünleri “Listeye ekle” ile sipariş listenize ekleyin, ardından listeyi açın. Fiyatı belli ürünlerde siparişi siteden tamamlayabilirsiniz. “WhatsApp ile sipariş ver” derseniz listeniz hazır bir mesaja dönüşür; stok, fiyat, ödeme ve kargo detaylarını WhatsApp üzerinden birlikte netleştiririz. Dilerseniz doğrudan ${ctx.site.phoneDisplay} numarasına da yazabilirsiniz.` },
   { q: "Taşlarınız doğal mı?", a: "Evet, doğal taşlarla çalışıyoruz. Her ürünün sayfasında taşın türünü ve mineral bilgisini paylaşıyoruz; merak ettiğiniz her şeyi WhatsApp'tan sorabilirsiniz." },
   { q: "Gelen taş görseldekinin aynısı mı olacak?", a: "Doğal taşların her biri eşsizdir; renk, desen ve boyut farklılık gösterebilir. Sitemizdeki görseller temsilidir. Size gönderilecek taşın gerçek fotoğrafını görmek isterseniz WhatsApp'tan isteyebilirsiniz." },
-  { q: "Ödeme ve kargo nasıl oluyor?", a: "Siparişinizi WhatsApp'ta onaylarken ödeme ve kargo seçeneklerini sizinle paylaşıyoruz." },
-  { q: "Bileklik ölçümü nasıl seçerim?", a: "Bileğinizi bir mezura ya da ip ile ölçün ve bu ölçüye 1–1,5 cm ekleyin. Sipariş verirken ölçünüzü bize iletmeniz yeterli." },
+  { q: "Ödeme ve kargo nasıl oluyor?", a: "Siteden verilen siparişlerde ödeme havale/EFT ile yapılır; hesap bilgileri ve kargo ücreti sipariş ekranında görünür. WhatsApp siparişlerinde ödeme ve kargo seçeneklerini yazışırken paylaşıyoruz." },
+  { q: "Bileklik ölçümü nasıl seçerim?", a: "Bileğinizi mezura ya da iple, bilek kemiğinin hemen üstünden sıkmadan ölçün. Bileklik Atölyesi'nde bu ölçüyü olduğu gibi girin; payı duruş seçeneğine göre biz ekliyoruz." },
   { q: "Taşımı nasıl arındırırım?", a: "Ay ışığı, tütsü, toprak ve ses en sevilen geleneksel yöntemlerdir. Bazı taşlar suya dayanıksızdır; ayrıntılar için Taş Rehberi'ndeki bakım bölümüne göz atın." },
   { q: "Hediye olarak gönderebilir misiniz?", a: "Hediye notu ya da paketleme isteğinizi siparişinizi verirken WhatsApp mesajınızda belirtmeniz yeterli." },
   { q: "Taşlar hastalıkları iyileştirir mi?", a: "Hayır. Doğal taşların anlamları geleneksel inanış ve kültürel aktarımlara dayanır; tıbbi tavsiye değildir ve tedavinin yerine geçmez. Sağlığınızla ilgili konularda mutlaka bir hekime danışın." },
@@ -239,10 +239,12 @@ export function infoPage(ctx) {
     <h2 class="display">Sağlık beyanı</h2>
     <p>Sitemizde yer alan taş anlamları, çakra ve burç eşleşmeleri doğal taşlarla ilgili geleneksel inanış ve kültürel aktarımlara dayanır. Bu bilgiler tıbbi tavsiye değildir; hiçbir hastalığın teşhis, tedavi ya da önlenmesine yönelik değildir ve tıbbi tedavinin yerine geçmez. Sağlığınızla ilgili konularda mutlaka bir hekime danışın.</p>
     <h2 class="display">Ürün görselleri ve fiyatlar</h2>
-    <p>Doğal taşların her biri eşsizdir; renk, desen ve boyut ürün görselinden farklılık gösterebilir. Sitedeki görseller temsilidir. Fiyat ve stok bilgisi, siparişiniz WhatsApp üzerinden onaylanırken teyit edilir.</p>
+    <p>Doğal taşların her biri eşsizdir; renk, desen ve boyut ürün görselinden farklılık gösterebilir. Sitedeki görseller temsilidir. WhatsApp üzerinden verilen siparişlerde fiyat ve stok, sipariş onaylanırken teyit edilir. Siteden verilen siparişlerde sipariş özetindeki tutar geçerlidir.</p>
     <h2 class="display">Kişisel verileriniz</h2>
-    <p>Sitemizde üyelik, ödeme ya da form kaydı bulunmaz; adınız veya iletişim bilgileriniz sitemizde saklanmaz. İletişim formu ve sipariş listesi, mesajınızı yalnızca WhatsApp uygulamasında hazır olarak açar. WhatsApp üzerinden bizimle paylaştığınız bilgiler yalnızca siparişinizin hazırlanması ve size ulaştırılması amacıyla kullanılır.</p>
-    <p>Sipariş listeniz yalnızca kendi tarayıcınızda (yerel depolama) tutulur ve bize gönderilmez. Listeyi dilediğiniz an “Listeyi temizle” ile silebilirsiniz.</p>
+    <p id="kisisel-veriler"><strong>Siteden sipariş verdiğinizde</strong> ad soyad, telefon, e-posta, teslimat adresi ve sipariş içeriğiniz; sözleşmenin kurulması ve yerine getirilmesi ile yasal yükümlülükler için veri sorumlusu olarak ${ctx.site.name} tarafından işlenir. Bilgileriniz Cloudflare altyapısındaki veritabanımızda (yurt dışındaki sunucularda da bulunabilir) saklanır; teslimat için kargo firmasıyla, yasal zorunluluk hâlinde yetkili kurumlarla paylaşılır, pazarlama için kullanılmaz ve satılmaz. Kötüye kullanımı önlemek için IP adresinizin geri döndürülemeyecek biçimde özetlenmiş hâli tutulur. Kart bilgisi alınmaz.</p>
+    <p>6698 sayılı Kanun'un 11. maddesi uyarınca verilerinize erişme, düzeltilmesini ya da silinmesini isteme ve itiraz etme haklarınızı aşağıdaki iletişim bilgilerinden kullanabilirsiniz. Yasal saklama süresi dolmayan sipariş kayıtları bu sürenin sonunda silinir.</p>
+    <p>Taş Haritam'a yazdığınız doğum bilgileri tarayıcınızdan çıkmaz. İletişim formu mesajınızı yalnızca WhatsApp uygulamasında hazır olarak açar.</p>
+    <p>Sipariş listeniz, siparişi tamamlayana kadar yalnızca kendi tarayıcınızda (yerel depolama) tutulur. Listeyi dilediğiniz an “Listeyi temizle” ile silebilirsiniz.</p>
     <h2 class="display">Çerezler ve üçüncü taraflar</h2>
     <p>Sitemiz reklam ya da takip çerezi kullanmaz. İletişim sayfasındaki harita Google Haritalar tarafından sağlanır ve Google'ın kendi gizlilik politikasına tabidir. WhatsApp ve Instagram bağlantıları ilgili hizmetlerin sayfalarını açar.</p>
     <h2 class="display">İletişim</h2>

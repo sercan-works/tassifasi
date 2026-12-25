@@ -78,15 +78,18 @@ Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derl
 - Önbellek ve güvenlik başlıkları derleme sırasında `dist/_headers` dosyasına yazılır (`build.mjs`).
 - Bulunamayan adreslerde `404.html` 404 durum koduyla döner; `/koleksiyon` gibi adresler `/koleksiyon/` adresine yönlenir.
 
-## E-ticarete geçiş için notlar
+## Mağaza
 
-- Ürün verisi tek kaynaktan (`products.json`) geliyor; derleme ayrıca `/data/products.json` üretir.
-  Sepet (sipariş listesi) açılırken güncel ad/fiyatı bu adresten okur. Bir API'ye geçildiğinde yalnızca
-  bu adres değiştirilebilir.
-- Sipariş listesi tarayıcıda `localStorage` (`tassifasi:list:v1`) içinde `{slug, name, price, img, qty}` olarak tutulur;
-  ödeme adımı eklendiğinde aynı yapı sepet olarak kullanılabilir.
-- Ürün adresleri kalıcıdır: `/urun/<slug>/`. Yeni sistemde aynı adresleri korumak SEO için önemlidir.
-- E-ticarete geçerken mesafeli satış sözleşmesi, ön bilgilendirme formu, iade koşulları ve KVKK metinleri eklenmelidir.
+- Statik sayfalar `dist/`ten, `/api/*` `worker/index.js`'ten gelir; veriler D1 veritabanında (`migrations/`). Tutarlar kuruştur.
+- **Panel:** `/panel/`. Siparişler, taş × çap boncuk fiyatları, ürün fiyatı ve stoğu, IBAN, satıcı, kargo ve işçilik ayarları.
+- **Satış anahtarı:** Panel → Ayarlar → “Siteden satış açık”. Kapalıyken site WhatsApp listesiyle çalışır. IBAN, satıcı bilgileri ve kargo ücreti dolmadan açılmaz.
+- Bileklik fiyatı `src/assets/js/fiyat.js` içindedir; tarayıcı ve sunucu aynı kodu kullanır, kesin tutarı sunucu hesaplar.
+- Fiyatı boş taş/çap atölyede satışa kapalıdır. Stoğu boş ürün sayılmaz. İptal, stoğu geri yükler.
+- Ödeme havale/EFT'dir; panelden “Ödeme geldi” ile onaylanır. E-posta gönderilmez.
+- Panel şifresi veritabanında yalnız SHA-256 özetiyle durur (`settings.panel_hash`); bu yüzden uzun ve rastgele olmalıdır.
+- Yeni ürün eklemek ve ad/görsel değiştirmek hâlâ `products.json` üzerindendir.
+- Yerelde: `npm run dev:magaza` (http://localhost:8787, yerel veritabanı).
+- Şema değişikliği yayınla gelmez: önce `npx wrangler d1 migrations apply tassifasi --remote`.
 
 ## İçerik hakkında
 
