@@ -7,68 +7,6 @@
   function $$(s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); }
   var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  /* ---------- Hero: amblem çizilir, kristal süzülür ---------- */
-  function hero() {
-    var section = $("#hero");
-    if (!section) return;
-    var svg = $(".emblem", section);
-    var title = $(".hero__title", section);
-    var content = $(".hero__content", section);
-    var art = $("[data-hero-art]", section);
-
-    gsap.set([svg, title, ".hero__eyebrow", ".hero__lead", ".hero__actions", ".hero__notes"], { autoAlpha: 1 });
-    var split = SplitText.create(title, { type: "lines,words", mask: "lines" });
-
-    var dots = $$(".em-dot", svg), stars = $$(".em-stars .em-star", svg), big = $(".em-star--big", svg);
-    var smallStars = stars.filter(function (s) { return s !== big; });
-    var crystal = $(".em-crystal", svg);
-
-    var tl = gsap.timeline({ defaults: { ease: "expo.out" } });
-    tl.from(".em-glow", { scale: 0.4, opacity: 0, transformOrigin: "50% 50%", duration: 2.2 }, 0)
-      .from(dots, { scale: 0, transformOrigin: "50% 50%", duration: 0.6, stagger: { each: 0.018, from: "center" }, ease: "back.out(3)" }, 0.1)
-      .fromTo(".em-moon-line", { drawSVG: "50% 50%" }, { drawSVG: "0% 100%", duration: 1.8, ease: "power2.inOut" }, 0.15)
-      .from(".em-moon-fill", { opacity: 0, duration: 1.4, ease: "power1.out" }, 1)
-      .fromTo(".em-moon-inner", { drawSVG: "50% 50%" }, { drawSVG: "0% 100%", duration: 1.6, ease: "power2.inOut" }, 0.7)
-      .fromTo(".em-stem", { drawSVG: "0%" }, { drawSVG: "100%", duration: 1.2, stagger: 0.12, ease: "power2.inOut" }, 0.9)
-      .from(".em-leaf, .em-vein", { scale: 0, transformOrigin: "0% 50%", duration: 0.7, stagger: 0.03, ease: "back.out(2.4)" }, 1.25)
-      .fromTo(".em-edge", { drawSVG: "0%" }, { drawSVG: "100%", duration: 1.5, stagger: 0.16, ease: "power2.inOut" }, 0.55)
-      .from(".em-face", { opacity: 0, duration: 1.1, stagger: 0.05, ease: "power1.out" }, 1.5)
-      .from(smallStars, { scale: 0, rotation: -120, transformOrigin: "50% 50%", duration: 0.9, stagger: 0.07, ease: "back.out(2.6)" }, 1.7)
-      .from(big, { scale: 0, rotation: -180, transformOrigin: "50% 50%", duration: 1.3, ease: "back.out(2)" }, 2.1)
-      .from(".hero__eyebrow", { y: 14, opacity: 0, duration: 0.9 }, 0.15)
-      .from(split.words, { yPercent: 115, duration: 1.3, stagger: 0.05 }, 0.25)
-      .from(".hero__lead", { y: 22, opacity: 0, duration: 1.1 }, 0.75)
-      .from(".hero__actions > *", { y: 18, opacity: 0, duration: 0.9, stagger: 0.08 }, 0.9)
-      .from(".hero__notes li", { y: 12, opacity: 0, duration: 0.8, stagger: 0.07 }, 1.1);
-
-    /* Süreklilik: kristal süzülür, parlama geçer, yıldızlar parıldar, yörünge döner. */
-    gsap.to(crystal, { y: -9, duration: 3.2, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2.6 });
-    gsap.to(".em-glow", { scale: 1.08, opacity: 0.8, transformOrigin: "50% 50%", duration: 3.6, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2.2 });
-    gsap.fromTo(".em-shine", { x: -140 }, { x: 330, duration: 1.6, ease: "power2.inOut", repeat: -1, repeatDelay: 3.4, delay: 3 });
-    smallStars.forEach(function (s) {
-      gsap.to(s, { scale: 0.45, opacity: 0.45, transformOrigin: "50% 50%", duration: gsap.utils.random(1.1, 2.2), yoyo: true, repeat: -1, ease: "sine.inOut", delay: gsap.utils.random(2.6, 5) });
-    });
-    gsap.to(big, { rotation: 45, scale: 1.12, transformOrigin: "50% 50%", duration: 2.4, yoyo: true, repeat: -1, ease: "sine.inOut", delay: 3.4 });
-    gsap.to(".em-orbit", { rotation: 360, svgOrigin: "200 222", duration: 160, repeat: -1, ease: "none" });
-
-    /* İmleçle derinlik */
-    if (finePointer) {
-      var layers = [
-        [crystal, 14], [$(".em-moon-g", svg), 5], [$(".em-stars", svg), 20], [$(".em-orbit", svg), 8]
-      ].map(function (l) { return { x: gsap.quickTo(l[0], "x", { duration: 1.2, ease: "power3" }), y: gsap.quickTo(l[0], "y", { duration: 1.2, ease: "power3" }), k: l[1], el: l[0] }; });
-      section.addEventListener("pointermove", function (e) {
-        var r = section.getBoundingClientRect();
-        var dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5;
-        layers.forEach(function (l) { l.x(dx * l.k); if (l.el !== crystal) l.y(dy * l.k); });
-      });
-    }
-
-    /* Kaydırınca */
-    var sc = { trigger: section, start: "top top", end: "bottom top", scrub: 0.6 };
-    gsap.to(art, { yPercent: 12, scale: 0.92, ease: "none", scrollTrigger: sc });
-    gsap.to(content, { yPercent: -10, opacity: 0.2, ease: "none", scrollTrigger: Object.assign({}, sc) });
-  }
-
   /* ---------- Akan şerit (kaydırma hızıyla hızlanır) ---------- */
   function marquee() {
     var track = $("[data-marquee]");
@@ -124,7 +62,7 @@
   /* ---------- Sayfa başı ve süzülen öğeler ---------- */
   function pageIntro() {
     var head = $(".page-hero .container");
-    if (head && !$("#hero")) {
+    if (head) {
       var kids = $$(".page-hero .container > *, .about-hero__grid > div > *");
       gsap.from(kids, { y: 26, opacity: 0, duration: 1.1, stagger: 0.08, ease: "expo.out" });
     }
@@ -298,7 +236,6 @@
 
     var start = function () {
       window.__motionReady = true;
-      hero();
       marquee();
       reveals();
       pageIntro();

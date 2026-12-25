@@ -19,10 +19,11 @@
   function header() {
     var el = $("[data-header]");
     if (!el) return;
-    var last = 0, ticking = false;
+    var last = 0, ticking = false, darkTop = $("[data-dark-top]");
     function update() {
       var y = window.scrollY;
       el.classList.toggle("is-scrolled", y > 8);
+      if (darkTop) document.body.classList.toggle("on-dark", darkTop.getBoundingClientRect().bottom > 60);
       var menuOpen = doc.documentElement.classList.contains("is-locked");
       el.classList.toggle("is-hidden", !menuOpen && y > 420 && y > last + 4);
       if (y < last - 4 || y < 420) el.classList.remove("is-hidden");

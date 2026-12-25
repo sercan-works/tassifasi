@@ -140,16 +140,6 @@ h1, h2, h3, h4 { font-weight: 600; }
 .menu-btn { display: none; }
 
 /* ───────── Hero ───────── */
-.hero { position: relative; min-height: min(calc(100svh - var(--header-h)), 900px); display: flex; align-items: center; padding-block: 24px 96px; overflow: clip; }
-.hero::before { content: ""; position: absolute; inset: -10% -10% auto auto; width: 70vw; height: 90%; background: radial-gradient(closest-side, rgba(197, 223, 203, .55), rgba(197, 223, 203, 0)); pointer-events: none; }
-.hero__grid { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: clamp(24px, 4vw, 64px); }
-.hero__title { font-size: clamp(3.1rem, 6.8vw, 6rem); line-height: .98; max-width: 11ch; margin-bottom: 26px; }
-.hero__lead { margin-bottom: 36px; }
-.hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 40px; }
-.hero__notes { display: flex; flex-wrap: wrap; gap: 10px 26px; font-size: 14px; color: var(--muted); }
-.hero__notes li { display: inline-flex; align-items: center; gap: 8px; }
-.hero__notes .icon { width: 11px; height: 11px; fill: var(--copper); stroke: none; }
-.hero__art { position: relative; display: grid; place-items: center; }
 .emblem { width: min(540px, 100%); height: auto; overflow: visible; }
 .em-dot, .em-star { fill: var(--copper); }
 .em-moon-line { fill: none; stroke: #A0623C; stroke-width: 2; stroke-linejoin: round; }
@@ -160,9 +150,6 @@ h1, h2, h3, h4 { font-weight: 600; }
 .em-edge { fill: none; stroke: #3E7652; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .em-edge--fine { stroke-width: 1; opacity: .4; }
 .em-shine { opacity: .8; }
-.hero__scroll { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
-.hero__scroll span { width: 1px; height: 42px; background: linear-gradient(var(--copper), transparent); transform-origin: top; animation: scrollcue 2.2s var(--ease) infinite; }
-@keyframes scrollcue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
 
 /* ───────── Akan şerit ───────── */
 .marquee { overflow: hidden; border-block: 1px solid var(--line); background: var(--paper); padding: 20px 0; }
@@ -566,8 +553,6 @@ html.is-locked .wa-float { opacity: 0; pointer-events: none; }
 .fly { position: fixed; z-index: 130; pointer-events: none; border-radius: 50%; }
 
 /* ───────── Hareket öncesi durum (GSAP yüklenince açılır) ───────── */
-html.motion .emblem { visibility: hidden; }
-html.motion .hero__eyebrow, html.motion .hero__title, html.motion .hero__lead, html.motion .hero__actions, html.motion .hero__notes { opacity: 0; }
 html.motion [data-reveal] { opacity: 0; }
 html.motion [data-stagger] > * { opacity: 0; }
 
@@ -585,18 +570,7 @@ html.motion [data-stagger] > * { opacity: 0; }
   .site-header__actions { margin-left: auto; }
   .brand__emblem { height: 42px; }
   .brand__word { height: 23px; }
-  .hero { min-height: 0; padding-block: 8px 80px; }
-  .hero__grid { grid-template-columns: 1fr; }
-  .hero__art { order: -1; }
   .emblem { width: min(320px, 72vw); }
-  .hero::before { inset: -6% auto auto 50%; width: 130vw; height: 70%; transform: translateX(-50%); }
-  .hero__content { text-align: center; }
-  .hero__title { margin-inline: auto; font-size: clamp(2.7rem, 11vw, 4rem); margin-bottom: 18px; }
-  .hero__lead { margin-bottom: 28px; }
-  .hero__actions { margin-bottom: 28px; }
-  .hero__lead { margin-inline: auto; }
-  .hero__actions, .hero__notes { justify-content: center; }
-  .hero__scroll { display: none; }
   .cat-grid { grid-template-columns: repeat(2, 1fr); }
   .intents__grid, .zodiac__grid, .faq__grid, .about-hero__grid, .contact-grid, .product__grid, .ig-band__inner { grid-template-columns: 1fr; }
   .intents__side { position: static; }
@@ -639,8 +613,6 @@ html.motion [data-stagger] > * { opacity: 0; }
   .list-btn { padding: 10px 12px; }
   .brand__emblem { height: 38px; }
   .brand__word { height: 20px; }
-  .hero__notes { flex-direction: column; align-items: center; }
-  .hero__actions .btn { width: 100%; }
   .stone__facts { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -2,6 +2,8 @@ import { html, raw } from "../lib/html.mjs";
 import { SPRITE, icon, waHref, igHref } from "./parts.mjs";
 
 const NAV = [
+  { href: "/atolye/", label: "Bileklik Atölyesi" },
+  { href: "/tas-haritam/", label: "Taş Haritam" },
   { href: "/koleksiyon/", label: "Koleksiyon" },
   { href: "/tas-rehberi/", label: "Taş Rehberi" },
   { href: "/hakkimizda/", label: "Hikâyemiz" },
@@ -85,6 +87,8 @@ function footer(ctx) {
       <div>
         <h3 class="site-footer__title">Keşfet</h3>
         <ul>
+          <li><a href="/atolye/">Bileklik Atölyesi</a></li>
+          <li><a href="/tas-haritam/">Taş Haritam</a></li>
           <li><a href="/tas-rehberi/">Taş Rehberi</a></li>
           <li><a href="/tas-rehberi/#cakralar">Çakralar ve taşları</a></li>
           <li><a href="/#burclar">Burç taşları</a></li>
@@ -111,7 +115,7 @@ function footer(ctx) {
 </footer>`;
 }
 
-export function layout(ctx, { title, description, path, bodyClass = "", content, jsonld, flip = false, noindex = false }) {
+export function layout(ctx, { title, description, path, bodyClass = "", content, jsonld, flip = false, noindex = false, modules = [] }) {
   const fullTitle = title ? `${title} | ${ctx.site.name}` : `${ctx.site.name} — ${ctx.site.tagline}`;
   const desc = description || ctx.site.description;
   const url = ctx.site.url + path;
@@ -140,6 +144,8 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ""}
 <link rel="preload" href="/assets/fonts/cormorant-latin-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v=${ctx.version}">
+${modules.length ? html`<link rel="stylesheet" href="/assets/css/3d.css?v=${ctx.version}">
+<link rel="modulepreload" href="/assets/vendor/three/three-0.188.0.min.js">` : ""}
 <script>
   (function (d) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -170,6 +176,8 @@ ${drawer()}
 ${flip ? raw('<script src="/assets/vendor/gsap/Flip.min.js" defer></script>') : ""}
 <script src="/assets/js/site.js?v=${ctx.version}" defer></script>
 <script src="/assets/js/motion.js?v=${ctx.version}" defer></script>
+${modules.length ? raw(`<script type="application/json" id="ts-3d">${JSON.stringify(ctx.data3d).replace(/</g, "\\u003c")}</script>`) : ""}
+${modules.map((m) => html`<script type="module" src="/assets/js/${m}?v=${ctx.version}"></script>`)}
 </body>
 </html>`;
 }

@@ -6,25 +6,52 @@ import { layout } from "../layout.mjs";
 const pad = (n) => String(n).padStart(2, "0");
 
 function hero(ctx) {
-  return html`<section class="hero" id="hero">
-  <div class="container hero__grid">
-    <div class="hero__content">
-      <p class="eyebrow hero__eyebrow">${icon("spark")}${ctx.site.city}'dan · Doğal taşlar</p>
-      <h1 class="display hero__title">${emph("Doğanın sessiz *şifası*, avucunuzda.")}</h1>
-      <p class="lead hero__lead">Ametistten pembe kuvarsa, labradoritten ay taşına; özenle seçilmiş doğal taşlar, niyetinize eşlik etsin diye tek tek hazırlanır.</p>
-      <div class="hero__actions">
-        <a class="btn btn--lg" href="/koleksiyon/">Koleksiyonu keşfet ${icon("arrow")}</a>
-        <a class="btn btn--ghost btn--lg" href="${waHref(ctx, "Merhaba Taş Şifası, taşlarınız hakkında bilgi almak istiyorum.")}" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp'tan yazın</a>
+  return html`<section class="hero3d" data-hero3d data-dark-top aria-label="Giriş">
+  <div class="hero3d__stage">
+    <canvas class="hero3d__canvas" aria-hidden="true"></canvas>
+    <div class="hero3d__flat" aria-hidden="true">${raw(emblemSVG())}</div>
+    <div class="container hero3d__wrap">
+      <div class="hero3d__copy hero3d__copy--a">
+        <h1 class="display hero3d__title">Doğanın sessiz şifası, avucunuzda.</h1>
+        <p class="hero3d__lead">Doğum haritana ve niyetine göre taşlarını bul, bilekliğini boncuk boncuk kendin tasarla.</p>
+        <div class="hero3d__actions">
+          <a class="btn btn--light btn--lg" href="/tas-haritam/">Taşımı bul ${icon("arrow")}</a>
+          <a class="btn btn--glass btn--lg" href="/atolye/">Bileklik tasarla</a>
+        </div>
       </div>
-      <ul class="hero__notes">
-        <li>${icon("spark")}Özenle seçilen doğal taşlar</li>
-        <li>${icon("spark")}Niyetle paketlenir</li>
-        <li>${icon("spark")}WhatsApp'tan kolay sipariş</li>
-      </ul>
+      <div class="hero3d__copy hero3d__copy--b">
+        <h2 class="display hero3d__title hero3d__title--b">${ctx.beadStones.length} taş, tek bir bileklik.</h2>
+        <p class="hero3d__lead">Boncuk çapını ve bilek ölçünü yaz; kaç taş gerektiğini hesaplayıp gözünün önünde ipe dizelim.</p>
+        <div class="hero3d__actions">
+          <a class="btn btn--light btn--lg" href="/atolye/">Atölyeye gir ${icon("arrow")}</a>
+        </div>
+      </div>
     </div>
-    <div class="hero__art" data-hero-art>${raw(emblemSVG())}</div>
   </div>
-  <div class="hero__scroll" aria-hidden="true">Kaydırın<span></span></div>
+</section>`;
+}
+
+function paths(ctx) {
+  const row = ["ametist", "pembe-kuvars", "kaplan-gozu", "malahit", "lapis-lazuli", "labradorit", "florit", "karneol"].map((s) => ctx.data3d.stones[s]);
+  return html`<section class="section paths" id="tasini-bul">
+  <div class="container">
+    <h2 class="display h2 paths__title" data-reveal>Taşını nasıl bulalım?</h2>
+    <div class="paths__grid">
+      <form class="path path--night" action="/tas-haritam/" method="get">
+        <h3 class="display">Sen söyle, biz önerelim</h3>
+        <p>Güneş burcun, Ay burcun, yükselenin, yaşam yolu sayın ve niyetin tek bir taş tarifinde birleşir.</p>
+        <label class="path__field" for="home-dogum">Doğum tarihin
+          <input id="home-dogum" type="date" name="dogum" min="1920-01-01" required></label>
+        <button class="btn btn--light btn--lg" type="submit">Haritamı çıkar ${icon("arrow")}</button>
+      </form>
+      <div class="path path--sand">
+        <h3 class="display">Kendin tasarla</h3>
+        <p>${ctx.beadStones.length} doğal taş, beş boncuk çapı, metal ara boncuklar. Seçtiğin her taş ipe takılır, istediğini değiştirirsin.</p>
+        <ul class="path__beads" aria-hidden="true">${row.map((s) => html`<li data-thumb="${s.slug}" style="--b:${s.palette.base};--d:${s.palette.dark};--l:${s.palette.light}"></li>`)}</ul>
+        <a class="btn btn--lg" href="/atolye/">Atölyeye gir ${icon("arrow")}</a>
+      </div>
+    </div>
+  </div>
 </section>`;
 }
 
@@ -158,6 +185,7 @@ function zodiac(ctx) {
                 <span><strong>${s.name}</strong><small>${s.line}</small></span>
               </a></li>`)}
             </ul>
+            <a class="btn zodiac__cta" href="/atolye/?burc=${z.slug}">${z.name} bilekliği diz ${icon("arrow")}</a>
             <a class="link-arrow" href="/koleksiyon/?burc=${z.slug}">${z.name} burcuna uygun ürünler ${icon("arrow")}</a>
           </div>`;
         })}
@@ -257,8 +285,9 @@ export function homePage(ctx) {
   };
   return layout(ctx, {
     path: "/",
-    bodyClass: "is-home",
+    bodyClass: "is-home on-dark",
+    modules: ["3d/hero.js"],
     jsonld,
-    content: html`${hero(ctx)}${marquee(ctx)}${categories(ctx)}${intents(ctx)}${featured(ctx)}${chakras(ctx)}${zodiac(ctx)}${steps(ctx)}${care()}${quote()}${instagram(ctx)}`,
+    content: html`${hero(ctx)}${marquee(ctx)}${paths(ctx)}${categories(ctx)}${intents(ctx)}${featured(ctx)}${chakras(ctx)}${zodiac(ctx)}${steps(ctx)}${care()}${quote()}${instagram(ctx)}`,
   });
 }

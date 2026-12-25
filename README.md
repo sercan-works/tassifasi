@@ -59,6 +59,13 @@ Fotoğraf varsa illüstrasyonun yerine geçer, “görsel temsilidir” notu kal
 
 **Telefon, Instagram, adres:** `src/data/site.json`.
 
+## 3B sayfalar ve hesaplar
+
+- **`/atolye/`** Bileklik Atölyesi, **`/tas-haritam/`** kişisel taş tarifi, ana sayfa girişi: three.js 0.188 (`src/assets/vendor/three`, tek dosyaya küçültülmüş).
+- Bütün hesaplar tarayıcıda yapılır (`src/assets/js/calc.js`); doğum bilgisi hiçbir yere gönderilmez. `npm test` ile sınanır.
+- **Hangi burca, sayıya, niyete hangi taş?** Hepsi `src/data/calc.json` içinde; ilk sıradaki taş ana taştır. `weights` puan ağırlıkları, `beads` atölyede kullanılabilen taşlardır (`code` paylaşılan bağlantılarda geçer, değiştirmeyin).
+- Taş dokuları `src/assets/js/3d/stones.js` içindeki gölgelendiriciyle üretilir; renkler `stones.json` paletinden gelir.
+
 ## Yayın
 
 Değişikliği `main` dalına göndermeniz yeterli: `git commit -am "…" && git push`.

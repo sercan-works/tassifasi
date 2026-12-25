@@ -25,11 +25,12 @@ async function build() {
   // Şablonlar her derlemede taze yüklensin (izleme modunda önbelleği atlamak için sorgu ekleriz).
   const bust = `?t=${t0}`;
   const load = (p) => import(pathToFileURL(join(SRC, p)).href + bust);
-  const [{ renderArt }, { homePage }, { collectionPage, productPage }, content] = await Promise.all([
+  const [{ renderArt }, { homePage }, { collectionPage, productPage }, content, studio] = await Promise.all([
     load("lib/art.mjs"),
     load("templates/pages/home.mjs"),
     load("templates/pages/shop.mjs"),
     load("templates/pages/content.mjs"),
+    load("templates/pages/studio.mjs"),
   ]);
 
   const site = readJSON("site.json");
@@ -37,6 +38,7 @@ async function build() {
   // Burç simgeleri telefonlarda emoji olarak çizilmesin: metin sunumu seçicisi (U+FE0E).
   for (const z of tax.zodiac) z.symbol += "︎";
   const stones = readJSON("stones.json");
+  const calc = readJSON("calc.json"), cities = readJSON("cities.json");
   const products = readJSON("products.json").map((p, i) => ({ ...p, _order: i }));
 
   const by = (list) => Object.fromEntries(list.map((x) => [x.slug, x]));
@@ -45,6 +47,12 @@ async function build() {
     stoneBySlug: by(stones), productBySlug: by(products), catBySlug: by(tax.categories),
     chakraBySlug: by(tax.chakras), intentionBySlug: by(tax.intentions), zodiacBySlug: by(tax.zodiac),
   };
+
+  // 3B sayfalara giden veri: boncuk olarak kullanılabilen taşlar ve hesap kuralları
+  const { beads, _not, ...rules } = calc;
+  ctx.calc = calc; ctx.cities = cities;
+  ctx.beadStones = stones.filter((s) => beads[s.slug]).map((s) => ({ slug: s.slug, name: s.name, line: s.line, palette: s.palette, ...beads[s.slug] }));
+  ctx.data3d = { stones: by(ctx.beadStones), calc: rules, signs: Object.fromEntries(tax.zodiac.map((z) => [z.slug, z.name])) };
 
   // Veri tutarlılığı: bilinmeyen taş/kategori/çakra varsa derlemeyi durdur.
   const problems = [];
@@ -57,6 +65,9 @@ async function build() {
     for (const z of s.zodiac) if (!ctx.zodiacBySlug[z]) problems.push(`${s.slug}: burç yok → ${z}`);
     for (const n of s.intentions) if (!ctx.intentionBySlug[n]) problems.push(`${s.slug}: niyet yok → ${n}`);
   }
+  const used = [calc.zodiac, calc.numbers, calc.chakras].flatMap((o) => Object.values(o).flatMap((x) => x.stones)).concat(calc.weekdays.flatMap((w) => w.stones), calc.months.map((m) => m.stone), ...Object.values(calc.intentions));
+  for (const s of new Set(used)) if (!calc.beads[s] || !ctx.stoneBySlug[s]) problems.push(`calc.json: boncuk olarak tanımsız taş → ${s}`);
+  if (new Set(Object.values(calc.beads).map((b) => b.code)).size !== Object.keys(calc.beads).length) problems.push("calc.json: boncuk kodları benzersiz olmalı");
   if (problems.length) throw new Error("Veri hatası:\n  " + problems.join("\n  "));
 
   rmSync(OUT, { recursive: true, force: true });
@@ -64,7 +75,7 @@ async function build() {
   cpSync(join(SRC, "assets"), join(OUT, "assets"), { recursive: true });
 
   const hash = createHash("sha1");
-  for (const f of ["css/site.css", "js/site.js", "js/motion.js"]) hash.update(readFileSync(join(SRC, "assets", f)));
+  for (const f of ["css/site.css", "css/3d.css", "js/site.js", "js/motion.js", "js/calc.js", "js/atolye.js", "js/harita.js", "js/3d/stones.js", "js/3d/bracelet.js", "js/3d/hero.js"]) hash.update(readFileSync(join(SRC, "assets", f)));
   ctx.version = hash.digest("hex").slice(0, 8);
 
   // İllüstrasyonlar
@@ -80,6 +91,8 @@ async function build() {
   const pages = [
     ["index.html", homePage(ctx), "/", "1.0"],
     ["koleksiyon/index.html", collectionPage(ctx), "/koleksiyon/", "0.9"],
+    ["atolye/index.html", studio.studioPage(ctx), "/atolye/", "0.9"],
+    ["tas-haritam/index.html", studio.chartPage(ctx), "/tas-haritam/", "0.9"],
     ["tas-rehberi/index.html", content.guidePage(ctx), "/tas-rehberi/", "0.8"],
     ["hakkimizda/index.html", content.aboutPage(ctx), "/hakkimizda/", "0.5"],
     ["iletisim/index.html", content.contactPage(ctx), "/iletisim/", "0.6"],
@@ -101,10 +114,12 @@ async function build() {
     icons: [{ src: "/assets/img/brand/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/assets/img/brand/icon-512.png", sizes: "512x512", type: "image/png" }],
   }, null, 2));
   cpSync(join(SRC, "assets/img/brand/favicon.ico"), join(OUT, "favicon.ico"));
+  // Modüller birbirini sürümsüz adresle çağırır; adres değişmediği için her seferinde tazelik sorulsun
   // Cloudflare Workers statik dosya başlıkları
   write("_headers", [
     "/assets/fonts/*", "  Cache-Control: public, max-age=31536000, immutable", "",
     "/assets/vendor/*", "  Cache-Control: public, max-age=31536000, immutable", "",
+    "/assets/js/*", "  Cache-Control: public, max-age=0, must-revalidate", "",
     "/assets/img/*", "  Cache-Control: public, max-age=604800", "",
     "/*",
     "  X-Content-Type-Options: nosniff",
