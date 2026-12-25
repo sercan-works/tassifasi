@@ -98,7 +98,10 @@ export class BraceletStage {
       if (!b) { b = this.#bead(item); this.beads.set(item.id, b); b.target = s; fresh.push(b); }
       else {
         if (b.stone !== item.stone) this.#swap(b, item.stone);
-        if (Math.abs(b.target - s) > 1e-4) { b.target = s; gsap.to(b, { s, duration: instant ? 0 : .7, ease: "power3.inOut", overwrite: "auto" }); }
+        if (Math.abs(b.target - s) > 1e-4) {
+          // Kapalı halkada ek yerinden geçen boncuk bütün turu dolaşmasın
+          if (this.open < .01 && Math.abs(s - b.s) > this.L / 2) b.s += Math.sign(s - b.s) * this.L;
+          b.target = s; gsap.to(b, { s, duration: instant ? 0 : .7, ease: "power3.inOut", overwrite: "auto" }); }
       }
       b.index = i;
     });
@@ -162,7 +165,7 @@ export class BraceletStage {
 
   #bead(item) {
     const seed = Math.random();
-    const b = { id: item.id, stone: item.stone, seed, s: 0, target: 0, fly: 1, scale: 1, hop: 1, lift: 0, spin: Math.random() * 6.28, tilt: 0, side: (Math.random() - .5) * 2.4 };
+    const b = { id: item.id, stone: item.stone, seed, s: 0, target: 0, fly: 1, scale: 1, hop: 1, lift: 0, dk: 0, dp: new T.Vector3(), spin: Math.random() * 6.28, tilt: 0, side: (Math.random() - .5) * 2.4 };
     b.mesh = new T.Mesh(beadGeometry(this.spec.faceted), stoneMaterial(this.stones[item.stone], { seed, faceted: this.spec.faceted }));
     b.mesh.castShadow = true; b.mesh.receiveShadow = true; b.mesh.userData.id = item.id; this.root.add(b.mesh);
     return b;
@@ -256,6 +259,7 @@ export class BraceletStage {
         this._q2.setFromAxisAngle(this._v.set(1, 0, .4).normalize(), k * 3); b.mesh.quaternion.multiply(this._q2);
       }
       b.mesh.position.y += b.lift * rad * 2.4 + (b.hop < 1 ? Math.sin(b.hop * Math.PI) * rad * .5 : 0);
+      if (b.dk > 0) b.mesh.position.lerp(b.dp, b.dk);
       b.mesh.scale.setScalar(Math.max(.0001, rad * b.scale * .995));
     };
     for (const b of this.beads.values()) place(b);
@@ -303,11 +307,36 @@ export class BraceletStage {
     this.scene.background = old; this.selected = sel; this.inset = ins; this.resize(); return c;
   }
 
+  /** Seçme, döndürme ve sürükleyerek sıralama. Boşluktan sürüklemek döndürür, boncuktan sürüklemek boncuğu taşır. */
   #picking() {
-    const el = this.o.canvas, ray = new T.Raycaster(), v = new T.Vector2(); let d = null;
-    const hit = (e) => { const r = el.getBoundingClientRect(); v.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(v, this.cam); return ray.intersectObjects([...this.beads.values()].map((b) => b.mesh), false)[0]?.object.userData.id ?? null; };
-    el.addEventListener("pointerdown", (e) => { d = [e.clientX, e.clientY]; this.ctl.autoRotate = false; });
-    el.addEventListener("pointerup", (e) => { if (!d || !this.o.onSelect) return; const moved = Math.hypot(e.clientX - d[0], e.clientY - d[1]); d = null; if (moved < 6) { const id = hit(e); this.select(id === this.selected ? null : id); } });
-    if (this.o.onSelect) el.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !e.buttons) el.style.cursor = hit(e) != null ? "pointer" : "grab"; });
+    const el = this.o.canvas, ray = new T.Raycaster(), v = new T.Vector2(), up = new T.Vector3(); let d = null;
+    const aim = (x, y) => { const r = el.getBoundingClientRect(); v.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(v, this.cam); };
+    const hit = (e) => { aim(e.clientX, e.clientY); return ray.intersectObjects([...this.beads.values()].map((b) => b.mesh), false)[0]?.object.userData.id ?? null; };
+    const canDrag = this.o.onReorder;
+    // Yakalama aşamasında: OrbitControls görmeden önce boncuk tutulduysa döndürme kapatılır
+    el.addEventListener("pointerdown", (e) => {
+      if (d) return;
+      this.ctl.autoRotate = false; d = { x: e.clientX, y: e.clientY, pid: e.pointerId, id: canDrag && e.button === 0 ? hit(e) : null, on: false };
+      if (d.id != null) { this.ctl.enabled = false; el.setPointerCapture(e.pointerId); }
+    }, true);
+    if (canDrag) el.addEventListener("touchstart", (e) => { if (e.touches.length === 1 && hit(e.touches[0]) != null) e.preventDefault(); }, { passive: false });
+    el.addEventListener("pointermove", (e) => {
+      if (!d || d.id == null || e.pointerId !== d.pid) { if (this.o.onSelect && e.pointerType === "mouse" && !e.buttons) el.style.cursor = hit(e) != null ? "pointer" : "grab"; return; }
+      const b = this.beads.get(d.id); if (!b) return;
+      if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return; d.on = true; el.style.cursor = "grabbing"; this.o.onReorderStart?.(d.id); gsap.killTweensOf(b, "dk"); b.dp.copy(b.mesh.position); gsap.to(b, { dk: 1, duration: .12 }); }
+      const rad = (this.spec.mm / 2) * U; aim(e.clientX, e.clientY);
+      const k = (rad - ray.ray.origin.y) / ray.ray.direction.y; if (!(k > 0) || k > 60) return;
+      up.copy(ray.ray.direction).multiplyScalar(k).add(ray.ray.origin); b.dp.set(up.x, rad * 2.5, up.z);
+      let best = b.index, min = Infinity;
+      for (let i = 0; i < this.beads.size; i++) { this.#at(this.slots[i], this._p, this._t); const q = (this._p.x - up.x) ** 2 + (this._p.z - up.z) ** 2; if (q < min) { min = q; best = i; } }
+      if (best !== b.index) this.o.onReorder(d.id, best);
+    });
+    const end = (e) => {
+      if (!d || e.pointerId !== d.pid) return; const s = d; d = null; this.ctl.enabled = true; el.style.cursor = "";
+      const b = this.beads.get(s.id);
+      if (s.on) { if (b) gsap.to(b, { dk: 0, duration: .3, ease: "power2.out" }); this.o.onReorderEnd?.(); return; }
+      if (e.type === "pointerup" && this.o.onSelect && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 6) { const id = hit(e); this.select(id === this.selected ? null : id); }
+    };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
   }
 }

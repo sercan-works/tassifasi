@@ -10,7 +10,7 @@ const byCode = Object.fromEntries(Object.values(stones).map((s) => [s.code, s.sl
 const nf = (x, d = 1) => x.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let uid = 0, beads = [], history = [], selected = null, seed = 1, custom = null, size = null, edited = false;
+let uid = 0, beads = [], mix = [], history = [], snap = null, selected = null, seed = 1, custom = null, size = null, edited = false;
 const val = (n) => form.elements[n].value;
 const set = (n, v) => { const el = $$(`[name="${n}"]`, form).find((e) => e.type === "range" || e.value === String(v)); if (!el) return; if (el.type === "range") el.value = v; else el.checked = true; };
 const make = (slug) => ({ id: ++uid, stone: slug });
@@ -21,19 +21,26 @@ try {
   stage = new BraceletStage({
     canvas: $("[data-canvas]"), stones, reduced,
     onSelect: (id) => { selected = id; dock(); strip(); },
+    onReorderStart: () => { push(); if (selected) { selected = null; dock(); } },
+    onReorder: (id, to) => move(beads.findIndex((b) => b.id === id), to),
+    onReorderEnd: () => ui(),
     onBusy: (b) => { $("[data-skip]").hidden = !b; },
   });
   window.__stage = stage;
 } catch (e) { console.warn(e); $("[data-nogl]").hidden = false; }
 
-/* ── Tarif ── */
-function parts() {
+/* ── Taş karışımı ──
+   mix: [{ stone, share, rep }]. "Tekrar eden" dizilimde rep (örüntüdeki adet), ötekilerde share (pay) kullanılır. */
+const rows = (list) => { const min = Math.min(...list.map((p) => p.share)); return list.map((p) => ({ ...p, rep: Math.min(3, Math.max(1, Math.round(p.share / min))) })); };
+function suggested() {
   const m = val("mod");
-  if (m === "tarif" && custom) return custom;
+  if (m === "tarif" && custom) return rows(custom);
   const list = m === "niyet" ? calc.intentions[val("niyet")] : calc.zodiac[val("burc")].stones;
-  const w = list.length === 2 ? [.6, .4] : [.5, .3, .2];
-  return list.map((stone, i) => ({ stone, share: w[i] }));
+  return rows(list.map((stone, i) => ({ stone, share: i ? 1 : 2 })));
 }
+const countOf = (list, slug) => list.reduce((a, s) => a + (s === slug), 0);
+const build = (m = mix) => arrange(m, size.n, val("dizilim"), seed);
+const own = () => val("mod") === "kendim";
 const measure = () => beadCount({ wrist: val("bilek") * 10, mm: +val("mm"), fit: val("durus"), spacers: +val("ara") });
 
 function apply({ rethread = false, remember = true } = {}) {
@@ -42,19 +49,56 @@ function apply({ rethread = false, remember = true } = {}) {
   if (beads.length > size.n) beads = beads.slice(0, size.n);
   if (!beads.some((b) => b.id === selected)) selected = null;
   stage?.setBeads(beads, { rethread });
+  snap = { beads: beads.map((b) => ({ ...b })), mix: mix.map((p) => ({ ...p })), edited, mod: val("mod"), dizilim: val("dizilim"), burc: val("burc"), niyet: val("niyet") };
   ui(); if (remember) save();
 }
-function auto(rethread = true) {
-  size = measure(); edited = false; history = [];
-  beads = arrange(parts(), size.n, val("dizilim"), seed).map(make);
-  selected = null; apply({ rethread });
+/** Diziyi karışımdan baştan kurar. fresh: burcun/niyetin önerdiği karışıma döner. */
+function auto({ fresh = true, rethread = true } = {}) {
+  size = measure(); edited = false; if (fresh) mix = suggested();
+  place(build()); selected = null; apply({ rethread });
 }
-function push() { history.push(beads.map((b) => ({ ...b }))); if (history.length > 60) history.shift(); edited = true; }
+/** Yeni taş sırasını mevcut boncukların üstüne yazar; değişmeyen boncuk yerinde kalır. */
+function place(list) { beads = list.map((stone, i) => (beads[i] ? { ...beads[i], stone } : make(stone))); }
+/** Geri alma: her değişiklikten önce, en son uygulanan durum saklanır. */
+function push() { if (snap) history.push(snap); if (history.length > 60) history.shift(); }
+
+function move(from, to) {
+  if (from < 0 || to === from) return;
+  const a = [...beads];
+  if (beads.length === size.n && Math.abs(from - to) === beads.length - 1) [a[from], a[to]] = [a[to], a[from]]; // halkada uçlar komşudur
+  else a.splice(to, 0, ...a.splice(from, 1));
+  beads = a; edited = true; apply();
+}
+function removeStone(slug) {
+  push(); mix = mix.filter((p) => p.stone !== slug);
+  if (own()) beads = beads.filter((b) => b.stone !== slug);
+  else if (!edited) return auto({ fresh: false, rethread: false });
+  else { // elle kurulan sıra bozulmasın: yalnız boşalan yerler kalan taşlarla dolar
+    const rest = mix.length ? mix.map((p) => p.stone) : [...new Set(beads.map((b) => b.stone))].filter((x) => x !== slug); let k = 0;
+    beads = beads.map((b) => (b.stone === slug ? { ...b, stone: rest[k++ % rest.length] } : b));
+  }
+  apply();
+}
+/** Bir taşın adedini değiştirir. Toplam sabit olduğundan payı en çok olan taştan alır, en az olana verir. */
+function stepped(slug, dir) {
+  if (val("dizilim") === "sirali") {
+    const next = mix.map((p) => (p.stone === slug ? { ...p, rep: p.rep + dir } : p)), r = next.find((p) => p.stone === slug).rep;
+    return r >= 1 && r <= 6 ? next : null;
+  }
+  const now = build(), n = (x) => countOf(now, x), others = mix.filter((p) => p.stone !== slug).sort((a, b) => (n(b.stone) - n(a.stone)) * dir);
+  if (!others.length) return null;
+  for (let k = 1; k <= 3; k++) { // simetrikte adetler çift çift değişir
+    const next = mix.map((p) => ({ ...p, share: n(p.stone) + (p.stone === slug ? dir * k : p.stone === others[0].stone ? -dir * k : 0) }));
+    if (next.some((p) => p.share < 1)) return null;
+    const out = build(next); if ((countOf(out, slug) - n(slug)) * dir > 0 && next.every((p) => countOf(out, p.stone))) return next;
+  }
+  return null;
+}
 
 /** Ölçü değişince elle yapılmış dizi korunur: eksik yer aynı örüntüyle uzar. */
 function resizeBeads() {
   const wasFull = size && beads.length === size.n; size = measure();
-  if (val("mod") !== "kendim" && !edited) return auto(true);
+  if (!own() && !edited) return auto({ fresh: false });
   if (wasFull && beads.length && beads.length < size.n) { const base = beads.map((b) => b.stone); while (beads.length < size.n) beads.push(make(base[beads.length % base.length])); }
   apply({ rethread: true });
 }
@@ -68,22 +112,42 @@ function ui() {
   const g = beads.reduce((a, b) => a + beadWeight(+val("mm"), stones[b.stone].density), 0), left = size.n - beads.length;
   $("[data-stats]").textContent = left ? `${beads.length} / ${size.n} boncuk, ${left} yer boş` : `${size.n} boncuk, iç çevre ${nf(size.inner / 10)} cm, yaklaşık ${nf(g, 0)} g`;
   if (mode !== "kendim") {
-    const P = parts();
     $("[data-why]").textContent = mode === "burc" ? calc.zodiac[val("burc")].why : mode === "tarif" ? "Taş haritandan gelen kişisel tarif." : "Bu niyete gelenekte en çok yakıştırılan taşlar.";
-    $("[data-recipe]").replaceChildren(...P.map((p) => { const li = document.createElement("li"), i = document.createElement("i"); i.className = "bead"; paint(i, p.stone); li.append(i, stones[p.stone].name); return li; }));
   }
   const soft = [...new Set(beads.map((b) => b.stone))].filter((s) => stones[s].soft).map((s) => stones[s].name), care = $("[data-care]");
   care.hidden = !soft.length; care.textContent = soft.length ? `${soft.join(", ")} yumuşak ya da suya duyarlıdır: duşta ve denizde çıkar, sert taşlara sürtmesinden kaçın.` : "";
   $("[data-undo]").disabled = !history.length;
-  dock(); strip(); share();
+  dock(); mixUI(); strip(); share();
 }
 function dock() {
-  const own = val("mod") === "kendim", i = beads.findIndex((b) => b.id === selected), full = size && beads.length >= size.n;
-  $("[data-dock]").hidden = !own && i < 0; root.classList.toggle("has-dock", own || i >= 0);
+  const mine = own(), i = beads.findIndex((b) => b.id === selected), full = size && beads.length >= size.n;
+  $("[data-dock]").hidden = !mine && i < 0; root.classList.toggle("has-dock", mine || i >= 0);
   $("[data-dock-tools]").hidden = i < 0;
   stage?.cover($("[data-dock]").offsetHeight);
   $("[data-dock-text]").textContent = i >= 0 ? `${i + 1}. boncuk: ${stones[beads[i].stone].name}. Yerine koymak için bir taş seç.` : full ? "Bileklik doldu. Değiştirmek için bir boncuğa dokun." : "Bir taşa dokun, ipe takılsın.";
   $$("[data-stone-pick]").forEach((b) => { b.disabled = i < 0 && full; });
+}
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+function mixUI() {
+  const seq = beads.map((b) => b.stone), used = [...new Set([...(own() ? [] : mix.map((p) => p.stone)), ...seq])].filter((s) => seq.includes(s) || mix.some((p) => p.stone === s));
+  const free = !own() && !edited, rep = val("dizilim") === "sirali", focus = document.activeElement?.closest?.("[data-mix] button")?.dataset;
+  $("[data-mix]").replaceChildren(...used.map((slug, i) => {
+    const name = stones[slug].name, ic = el("i", { className: "bead" }), tools = el("div", { className: "mix__tools" }); paint(ic, slug);
+    const btn = (act, text, label, off) => { const b = el("button", { type: "button", textContent: text, disabled: off, title: label }); b.setAttribute("aria-label", label); Object.assign(b.dataset, { act, slug }); return b; };
+    if (free) {
+      const p = mix.find((x) => x.stone === slug);
+      if (used.length > 1) tools.append(btn("up", "↑", `${name} taşını öne al`, i === 0), btn("down", "↓", `${name} taşını arkaya al`, i === used.length - 1));
+      tools.append(btn("less", "−", `${name} azalt`, !stepped(slug, -1)), el("output", { textContent: rep ? p.rep : countOf(seq, slug) }), btn("more", "+", `${name} artır`, !stepped(slug, 1)));
+    }
+    const out = btn("out", "Çıkar", `${name} taşını çıkar`, !own() && used.length < 2); out.className = "mix__out"; tools.append(out);
+    return el("li", {}, ic, el("div", {}, name, el("small", { textContent: `${countOf(seq, slug)} boncuk` })), tools);
+  }));
+  if (focus) $(`[data-mix] [data-act="${focus.act}"][data-slug="${focus.slug}"]`)?.focus();
+  const len = mix.reduce((a, p) => a + p.rep, 0), over = size.n % len;
+  $("[data-mix-note]").textContent = own() ? (beads.length ? "" : "Henüz taş takmadın.") : edited ? "Sıra artık senin elinde. Başka taş koymak için bileklikte bir boncuğa dokun."
+    : rep ? `Sayılar bir tekrardaki adet. Örüntü ${Math.floor(size.n / len)} kez dönüyor${over ? `, ${over} boncuk artıyor` : ", tam oturuyor"}.` : `Toplam ${size.n} boncuk sabit; birini artırınca öteki azalır.`;
+  $("[data-reset]").hidden = own() || !edited; $(".mix__add").hidden = own() || edited;
+  $("[data-add-list]").replaceChildren(...Object.values(stones).filter((s) => !used.includes(s.slug)).map((s) => { const i = el("i", { className: "bead" }), b = el("button", { type: "button" }, i, s.name); paint(i, s.slug); b.dataset.mixAdd = s.slug; return b; }));
 }
 function strip() {
   const ol = $("[data-strip]");
@@ -106,8 +170,9 @@ function share() {
 /* ── Olaylar ── */
 form.addEventListener("change", (e) => {
   const n = e.target.name;
-  if (n === "mod") { if (val("mod") === "kendim") { push(); beads = []; selected = null; apply({ rethread: true }); } else auto(); }
-  else if (["burc", "niyet", "dizilim"].includes(n)) { if (n === "dizilim" && val("dizilim") === "serpme") seed++; auto(); }
+  if (n === "mod") { push(); if (own()) { beads = []; selected = null; apply({ rethread: true }); } else auto(); }
+  else if (n === "burc" || n === "niyet") { push(); auto(); }
+  else if (n === "dizilim") { push(); if (val(n) === "serpme") seed++; auto({ fresh: false }); }
   else if (n === "bilek" || n === "mm" || n === "durus" || n === "ara") resizeBeads();
   else apply();
 });
@@ -116,25 +181,56 @@ $("[data-palette]").addEventListener("click", (e) => {
   const slug = e.target.closest("[data-stone-pick]")?.dataset.stonePick; if (!slug) return;
   const i = beads.findIndex((b) => b.id === selected);
   if (i < 0 && beads.length >= size.n) return;
-  push(); if (i >= 0) beads[i] = { ...beads[i], stone: slug }; else beads = [...beads, make(slug)];
+  push(); if (i >= 0) { beads = [...beads]; beads[i] = { ...beads[i], stone: slug }; edited = true; } else beads = [...beads, make(slug)];
   apply();
 });
 $("[data-strip]").addEventListener("click", (e) => { const id = +e.target.dataset.id; if (!id) return; selected = selected === id ? null : id; stage?.select(selected, true); dock(); strip(); $(`[data-strip] [data-id="${id}"]`)?.focus(); });
+$("[data-mix]").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return; const { act, slug } = b.dataset, i = mix.findIndex((p) => p.stone === slug);
+  if (act === "out") return removeStone(slug);
+  let next = null;
+  if (act === "up" || act === "down") { next = [...mix]; const j = i + (act === "up" ? -1 : 1); [next[i], next[j]] = [next[j], next[i]]; } else next = stepped(slug, act === "more" ? 1 : -1);
+  if (next) { push(); mix = next; auto({ fresh: false, rethread: false }); }
+});
+$("[data-add-open]").addEventListener("click", (e) => { const l = $("[data-add-list]"); l.hidden = !l.hidden; e.currentTarget.setAttribute("aria-expanded", String(!l.hidden)); e.currentTarget.textContent = l.hidden ? "Taş ekle" : "Kapat"; });
+$("[data-add-list]").addEventListener("click", (e) => {
+  const slug = e.target.closest("[data-mix-add]")?.dataset.mixAdd; if (!slug) return; push();
+  const avg = mix.reduce((a, p) => a + p.share, 0) / (mix.length || 1) || 1; mix = [...mix, { stone: slug, share: avg, rep: 1 }]; auto({ fresh: false, rethread: false });
+});
+$("[data-reset]").addEventListener("click", () => { push(); if (!mix.length) mix = suggested(); auto({ fresh: false, rethread: false }); });
+
+/* Listede sürükleyerek sıralama: fare, kalem ve dokunma */
+(() => {
+  const ol = $("[data-strip]"); let d = null, dragged = false;
+  const slot = (x, y) => { let best = 0, min = Infinity; d.boxes.forEach((r, i) => { const q = (r.x - x) ** 2 + (r.y - y) ** 2; if (q < min) { min = q; best = i; } }); return best; };
+  ol.addEventListener("pointerdown", (e) => { const li = e.target.closest("li"); dragged = false; if (!li || e.button) return; const items = [...ol.children]; d = { li, items, from: items.indexOf(li), to: items.indexOf(li), x: e.clientX, y: e.clientY, sy: scrollY, pid: e.pointerId, on: false, boxes: items.map((n) => { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }) }; });
+  addEventListener("pointermove", (e) => {
+    if (!d || e.pointerId !== d.pid) return; const dx = e.clientX - d.x, dy = e.clientY - d.y + scrollY - d.sy;
+    if (!d.on) { if (Math.hypot(dx, dy) < 6) return; d.on = true; d.li.classList.add("sorting"); }
+    e.preventDefault(); d.li.style.transform = `translate(${dx}px, ${dy}px)`; d.to = slot(e.clientX, e.clientY + scrollY - d.sy);
+    d.items.forEach((n, i) => { if (n === d.li) return; const j = i > d.from && i <= d.to ? i - 1 : i < d.from && i >= d.to ? i + 1 : i; n.style.transition = "transform .18s"; n.style.transform = j === i ? "" : `translate(${d.boxes[j].x - d.boxes[i].x}px, ${d.boxes[j].y - d.boxes[i].y}px)`; });
+  });
+  const end = (e) => { if (!d || e.pointerId !== d.pid) return; const s = d; d = null; if (!s.on) return; dragged = true; setTimeout(() => { dragged = false; }); if (e.type === "pointerup" && s.to !== s.from) { push(); const a = [...beads]; a.splice(s.to, 0, ...a.splice(s.from, 1)); beads = a; edited = true; apply(); } else strip(); };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  ol.addEventListener("click", (e) => { if (dragged) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  // Klavye: seçili boncuk ok tuşlarıyla taşınır
+  ol.addEventListener("keydown", (e) => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key], id = +e.target.dataset.id; if (!k || !id) return; e.preventDefault(); const i = beads.findIndex((b) => b.id === id); push(); move(i, (i + k + beads.length) % beads.length); $(`[data-strip] [data-id="${id}"]`)?.focus(); });
+})();
 $("[data-dock-tools]").addEventListener("click", (e) => {
   const b = e.target.closest("button"), i = beads.findIndex((x) => x.id === selected); if (!b || i < 0) return;
   if ("unselect" in b.dataset) { selected = null; stage?.select(null, true); dock(); strip(); return; }
   push();
   if ("remove" in b.dataset) { beads = beads.filter((_, k) => k !== i); set("mod", "kendim"); }
-  else { const j = (i + +b.dataset.move + beads.length) % beads.length; beads = [...beads];[beads[i], beads[j]] = [beads[j], beads[i]]; }
+  else return move(i, (i + +b.dataset.move + beads.length) % beads.length);
   apply();
 });
 $("[data-fill]").addEventListener("click", () => {
   if (beads.length >= size.n) return; push();
-  const base = beads.length ? beads.map((b) => b.stone) : arrange(parts(), size.n); beads = [...beads];
+  const base = beads.length ? beads.map((b) => b.stone) : suggested().map((p) => p.stone); beads = [...beads];
   while (beads.length < size.n) beads.push(make(base[beads.length % base.length])); apply();
 });
 $("[data-empty]").addEventListener("click", () => { push(); beads = []; apply({ rethread: true }); });
-$("[data-undo]").addEventListener("click", () => { const h = history.pop(); if (!h) return; beads = h.slice(0, size.n); if (beads.length < size.n) set("mod", "kendim"); apply(); });
+$("[data-undo]").addEventListener("click", () => { const h = history.pop(); if (!h) return; ["mod", "dizilim", "burc", "niyet"].forEach((n) => set(n, h[n])); mix = h.mix; edited = h.edited; beads = h.beads.slice(0, size.n); if (beads.length < size.n) { if (own()) apply(); else auto({ fresh: false, rethread: false }); } else apply(); });
 $("[data-rethread]").addEventListener("click", () => { selected = null; apply({ rethread: true }); if (innerWidth < 961) $("[data-stage]").scrollIntoView({ behavior: "smooth", block: "start" }); });
 $("[data-skip]").addEventListener("click", () => stage.finish());
 $$("[data-view]").forEach((b) => b.addEventListener("click", () => stage?.view(b.dataset.view)));

@@ -189,11 +189,15 @@ function spread(parts, n) {
   return out;
 }
 
-export const PATTERNS = ["simetrik", "ritmik", "gecisli", "serpme"];
+export const PATTERNS = ["sirali", "simetrik", "ritmik", "gecisli", "serpme"];
 
 /** parts: [{stone, share}] → n uzunluğunda taş dizisi. */
 export function arrange(parts, n, pattern = "simetrik", seed = 1) {
   if (!parts.length) return [];
+  if (pattern === "sirali") { // örüntü baştan sona aynen tekrar eder: her taştan `rep` tane, listedeki sırayla
+    const motif = parts.flatMap((p) => Array(p.rep || 1).fill(p.stone));
+    return Array.from({ length: n }, (_, i) => motif[i % motif.length]);
+  }
   if (pattern === "gecisli") return counts(parts, n).flatMap((r) => Array(r.n).fill(r.stone));
   if (pattern === "ritmik") return spread(parts, n);
   if (pattern === "serpme") {

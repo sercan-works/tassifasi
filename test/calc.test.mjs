@@ -40,6 +40,9 @@ test("Dizilimler tam n boncuk üretir, simetrik olan aynalanır", () => {
   for (const p of c.PATTERNS) for (let n = 6; n < 60; n++) assert.equal(c.arrange(parts, n, p, 3).length, n);
   for (const n of [23, 24]) { const a = c.arrange(parts, n); assert.deepEqual(a, [...a].reverse()); }
 });
+test("Tekrar eden dizilim listedeki sırayı korur", () => {
+  assert.equal(c.arrange([{ stone: "a", rep: 2 }, { stone: "b", rep: 1 }], 7, "sirali").join(""), "aabaaba");
+});
 test("Tarif: her gün geçerli taş ve toplamı 1 olan pay", () => {
   for (let i = 0; i < 366 * 3; i += 5) {
     const dt = new Date(Date.UTC(1985, 0, 1 + i * 11));

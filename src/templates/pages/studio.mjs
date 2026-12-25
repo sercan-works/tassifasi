@@ -38,11 +38,24 @@ export function studioPage(ctx) {
         ${ctx.tax.zodiac.map((z) => html`<label><input type="radio" name="burc" value="${z.slug}"${z.slug === "yengec" ? raw(" checked") : ""}><span><b aria-hidden="true">${z.symbol}</b>${z.name}</span></label>`)}
       </div>
       <div data-for="niyet" hidden>${seg("niyet", "Niyetin", ctx.tax.intentions.map((i) => [i.slug, i.name]), "huzur")}</div>
-      <div data-for="burc niyet tarif" class="recipe"><p data-why></p><ul data-recipe></ul></div>
+      <p data-for="burc niyet tarif" class="why" data-why></p>
       <div data-for="kendim" class="own" hidden>
         <p>Taşlar sahnenin altında. Dokunduğun taş ipe takılır; ipteki bir boncuğa dokunursan onu değiştirebilirsin.</p>
         <div class="own__row"><button class="btn btn--ghost" type="button" data-fill>Kalanını örüntüyle doldur</button><button class="btn btn--ghost" type="button" data-empty>Baştan başla</button></div>
       </div>
+
+      <section class="mix" aria-labelledby="mix-t">
+        <h2 id="mix-t">Kullanılan taşlar</h2>
+        <ol data-mix></ol>
+        <p class="mix__note" data-mix-note></p>
+        <div class="mix__add" data-for="burc niyet tarif"><button type="button" class="btn btn--ghost" data-add-open aria-expanded="false" aria-controls="mix-ekle">Taş ekle</button>
+          <div id="mix-ekle" data-add-list hidden></div></div>
+      </section>
+      <div data-for="burc niyet tarif">${seg("dizilim", "Dizilim", [["sirali", "Tekrar eden"], ["gecisli", "Gruplu"], ["simetrik", "Simetrik"], ["serpme", "Serpme"]], "sirali")}</div>
+      <section class="strip"><h2>Boncuk sırası</h2>
+        <p>Boncuğu tutup yeni yerine sürükle. Bilekliğin üzerinde de sürükleyebilirsin.</p>
+        <ol data-strip></ol>
+        <button type="button" class="btn btn--ghost" data-reset hidden>Elle yaptığım sırayı bırak, düzene dön</button></section>
 
       <div class="wrist">
         <label for="bilek">Bilek ölçün</label><output for="bilek" data-wrist-out></output>
@@ -51,12 +64,10 @@ export function studioPage(ctx) {
       </div>
       ${seg("mm", "Boncuk çapı", [4, 6, 8, 10, 12].map((m) => [m, `${m} mm`]), 8)}
       ${seg("durus", "Bilekte duruş", [["tam", "Tam oturan"], ["rahat", "Rahat"], ["bol", "Bol"]], "rahat")}
-      <div data-for="burc niyet tarif">${seg("dizilim", "Dizilim", [["simetrik", "Simetrik"], ["ritmik", "Ritmik"], ["gecisli", "Geçişli"], ["serpme", "Serpme"]], "simetrik")}</div>
       ${seg("ara", "Metal ara boncuk", [[0, "Yok"], [2, "2"], [4, "4"], [6, "6"]], 0)}
       <div data-metal hidden>${seg("metal", "Metal rengi", [["bakir", "Bakır"], ["altin", "Altın"], ["gumus", "Gümüş"]], "bakir")}</div>
       ${seg("yuzey", "Taş yüzeyi", [["duz", "Pürüzsüz"], ["kesme", "Kesme"]], "duz")}
 
-      <details class="strip"><summary>Boncuk sırası</summary><ol data-strip></ol></details>
       <p class="studio__care" data-care hidden></p>
     </form>
     <div class="studio__actions">
