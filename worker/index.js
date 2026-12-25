@@ -5,6 +5,7 @@ import taslar from "../src/data/stones.json";
 import iller from "../src/data/cities.json";
 import { MM, METALLER, tasarimCoz, bileklikFiyati, kargoUcreti, tl } from "../src/assets/js/fiyat.js";
 import { sozlesme } from "./sozlesme.js";
+import { siparisEpostasi, denemeEpostasi } from "./eposta.js";
 
 const TAS = Object.fromEntries(taslar.map((t) => [t.slug, t.name])), URUN = Object.fromEntries(urunler.map((u) => [u.slug, u]));
 const KODLAR = Object.fromEntries(Object.entries(calc.beads).map(([slug, b]) => [b.code, slug]));
@@ -14,7 +15,7 @@ const GUN = 86400000, OTURUM = 14 * GUN;
 /* Panelden değiştirilebilen ayarlar. tur: metin | kurus | sayi | anahtar */
 const AYARLAR = {
   acik: { tur: "anahtar", v: "0" }, hesap_ad: { tur: "metin" }, iban: { tur: "metin" }, banka: { tur: "metin" },
-  satici_ad: { tur: "metin" }, satici_adres: { tur: "metin", max: 300 }, satici_tel: { tur: "metin" }, satici_eposta: { tur: "metin" }, satici_vergi: { tur: "metin" },
+  satici_ad: { tur: "metin" }, satici_adres: { tur: "metin", max: 300 }, satici_tel: { tur: "metin" }, satici_eposta: { tur: "metin" }, satici_vergi: { tur: "metin" }, bildirim: { tur: "metin" },
   kargo: { tur: "kurus" }, limit: { tur: "kurus" }, iscilik: { tur: "kurus" }, metal_bakir: { tur: "kurus" }, metal_altin: { tur: "kurus" }, metal_gumus: { tur: "kurus" },
   kesme: { tur: "sayi", v: "0", max: 500 }, odeme_gun: { tur: "sayi", v: "3", min: 1, max: 30 }, kargo_gun: { tur: "sayi", v: "3", min: 1, max: 20 },
 };
@@ -80,7 +81,7 @@ function musteriOku(m, zorunlu) {
   const h = {};
   if (v.ad.length < 5 || !v.ad.includes(" ")) h.ad = "Ad ve soyadını yaz.";
   if (!/^5\d{9}$/.test(t)) h.tel = "Cep telefonunu 05xx xxx xx xx biçiminde yaz.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.eposta)) h.eposta = "Geçerli bir e-posta yaz.";
+  if (!EPOSTA.test(v.eposta)) h.eposta = "Geçerli bir e-posta yaz.";
   if (!Object.hasOwn(iller, v.il)) h.il = "İl seç.";
   if (v.ilce.length < 2) h.ilce = "İlçeni yaz.";
   if (v.adres.length < 10) h.adres = "Mahalle, sokak ve kapı numarasını yaz.";
@@ -88,7 +89,18 @@ function musteriOku(m, zorunlu) {
   v.tel = `0${t}`; return v;
 }
 
-async function siparisVer(req, env) {
+const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const no = (id) => `TS-${1000 + id}`;
+
+/** Satıcıya yeni sipariş haberi. Sipariş zaten kayıtlıdır; e-posta gitmezse müşteri etkilenmez, hata loga yazılır. */
+async function haberVer(env, token, kime, m, sepet, kok) {
+  try {
+    const { id } = await env.DB.prepare("SELECT id FROM orders WHERE token = ?").bind(token).first();
+    await env.EPOSTA.send({ to: kime, ...siparisEpostasi({ no: no(id), m, sepet, link: `${kok}/panel/#siparis-${id}` }) });
+  } catch (e) { console.error(JSON.stringify({ olay: "siparis-eposta", kod: e?.code, hata: String(e?.message || e) })); }
+}
+
+async function siparisVer(req, env, ctx) {
   const g = await govde(req), db = env.DB, onizle = g.onizle === true;
   if (!onizle && !/^[0-9a-f-]{36}$/.test(g.istek || "")) throw new Hata(400, "Geçersiz istek.");
   if (!onizle) { // Aynı form iki kez gönderilirse ikinci sipariş açılmaz
@@ -115,10 +127,10 @@ async function siparisVer(req, env) {
     if (/CHECK constraint/i.test(String(e))) throw new Hata(409, "Ürünlerden biri az önce tükendi. Sepetini kontrol et.", { yenile: true });
     throw e;
   }
+  if (ayar.bildirim) ctx.waitUntil(haberVer(env, token, ayar.bildirim, m, sepet, new URL(req.url).origin));
   return json({ token }, 201);
 }
 
-const no = (id) => `TS-${1000 + id}`;
 async function siparisGoster(token, env) {
   if (!/^[0-9a-f]{48}$/.test(token || "")) throw new Hata(404, "Sipariş bulunamadı.");
   const o = await env.DB.prepare("SELECT * FROM orders WHERE token = ?").bind(token).first(); if (!o) throw new Hata(404, "Sipariş bulunamadı.");
@@ -201,21 +213,31 @@ async function panel(req, env, yol) {
       else { if (!Number.isInteger(v) || v < (d.min ?? 0) || v > d.max) throw new Hata(422, `Sayı ${d.min ?? 0} ile ${d.max} arasında olmalı.`); yeni[k] = String(v); }
     }
     if (yeni.iban) { yeni.iban = yeni.iban.replace(/\s/g, "").toUpperCase(); if (!ibanGecerli(yeni.iban)) throw new Hata(422, "IBAN hatalı. TR ile başlayan 26 karakteri kontrol et."); }
+    if (yeni.bildirim && !EPOSTA.test(yeni.bildirim)) throw new Hata(422, "Bildirim e-postası hatalı.");
     if (yeni.acik === "1") { const { ayar } = await yukle(db), son = { ...ayar, ...yeni }, eksik = Object.keys(ZORUNLU).filter((k) => son[k] === ""); if (eksik.length) throw new Hata(422, `Satışı açmadan önce doldur: ${eksik.map((k) => ZORUNLU[k]).join(", ")}.`); }
     const is = Object.entries(yeni).map(([k, v]) => db.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2").bind(k, v)); if (is.length) await db.batch(is); return json({ tamam: true });
+  }
+  if (yol === "deneme-eposta" && post) {
+    await govde(req, 2000); const { ayar } = await yukle(db); if (!ayar.bildirim) throw new Hata(422, "Önce bildirim e-postasını yazıp kaydet.");
+    try { await env.EPOSTA.send({ to: ayar.bildirim, ...denemeEpostasi(new URL(req.url).origin) }); }
+    catch (e) {
+      console.error(JSON.stringify({ olay: "deneme-eposta", kod: e?.code, hata: String(e?.message || e) }));
+      throw new Hata(502, ["E_RECIPIENT_NOT_ALLOWED", "E_RECIPIENT_PLAN_RESTRICTED"].includes(e?.code) ? "Bu adres Cloudflare'de doğrulanmamış, e-posta gönderilemiyor." : `E-posta gönderilemedi (${e?.code || "bilinmeyen hata"}).`);
+    }
+    return json({ tamam: true });
   }
   throw new Hata(404, "Bulunamadı.");
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url), yol = url.pathname;
     if (!yol.startsWith("/api/")) return env.ASSETS.fetch(req);
     try {
       if (!["GET", "POST"].includes(req.method)) throw new Hata(405, "Desteklenmeyen istek.");
       if (req.method === "POST" && req.headers.get("Origin") !== url.origin) throw new Hata(403, "Geçersiz kaynak.");
       if (yol === "/api/katalog" && req.method === "GET") return json((await yukle(env.DB)).K);
-      if (yol === "/api/siparis") return req.method === "POST" ? await siparisVer(req, env) : await siparisGoster(req.headers.get("X-Siparis"), env);
+      if (yol === "/api/siparis") return req.method === "POST" ? await siparisVer(req, env, ctx) : await siparisGoster(req.headers.get("X-Siparis"), env);
       if (yol === "/api/panel/giris" && req.method === "POST") return await giris(req, env);
       if (yol.startsWith("/api/panel/")) return await panel(req, env, yol.slice(11));
       throw new Hata(404, "Bulunamadı.");

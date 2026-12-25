@@ -10,81 +10,98 @@ const seg = (name, legend, options, checked) => html`<fieldset class="seg" data-
 const DISCLAIMER = "Eşleşmeler astroloji, numeroloji ve taş geleneğine dayanır; kaynaklar arasında farklılık gösterebilir. Tıbbi tavsiye değildir.";
 
 /* ───────────── Bileklik Atölyesi ───────────── */
+const step = (n, title, sub) => html`<li data-step="${n}"><b>${n}</b><span>${title}<small>${sub}</small></span></li>`;
+
 export function studioPage(ctx) {
+  const card = (s) => html`<li class="pick" data-stone="${s.slug}">
+      <button type="button" class="pick__pick" data-stone-pick="${s.slug}" aria-pressed="false"><span class="bead" data-thumb="${s.slug}" style="--b:${s.palette.base};--d:${s.palette.dark};--l:${s.palette.light}"></span><strong>${s.name}</strong><small data-stone-price hidden></small></button>
+      <button type="button" class="pick__info" data-info="${s.slug}" aria-label="${s.name} hakkında bilgi">Bilgi</button></li>`;
   const content = html`<section class="studio" data-studio>
   <h1 class="sr-only">Bileklik Atölyesi</h1>
-  <div class="studio__stage" data-stage>
-    <canvas data-canvas aria-label="Bilekliğin üç boyutlu görünümü. Sürükleyerek döndürün, bir boncuğa dokunarak seçin." role="img"></canvas>
-    <p class="studio__nogl" data-nogl hidden>Bu tarayıcı 3B görünümü açamadı. Tasarımını yine de aşağıdaki listeden yapabilirsin.</p>
-    <div class="studio__top">
-      <p class="studio__stats" data-stats aria-live="polite"></p>
-      <div class="studio__views" role="group" aria-label="Görünüm">
-        <button type="button" data-view="ust">Üstten</button><button type="button" data-view="egik">Eğik</button><button type="button" data-view="yan">Yandan</button>
-      </div>
-    </div>
-    <button class="studio__skip" type="button" data-skip hidden>Animasyonu geç</button>
-    <div class="dock" data-dock hidden>
-      <div class="dock__head"><p data-dock-text></p><div class="dock__tools" data-dock-tools>
-        <button type="button" data-move="-1" aria-label="Seçili boncuğu sola taşı">←</button><button type="button" data-move="1" aria-label="Seçili boncuğu sağa taşı">→</button><button type="button" data-remove>Çıkar</button><button type="button" data-unselect>Bitti</button></div></div>
-      <div class="dock__stones" data-palette role="group" aria-label="Taşlar">
-        ${ctx.beadStones.map((s) => html`<button type="button" class="dock__stone" data-stone-pick="${s.slug}"><span class="bead" data-thumb="${s.slug}" style="--b:${s.palette.base};--d:${s.palette.dark};--l:${s.palette.light}"></span>${s.name}</button>`)}
-      </div>
-    </div>
-  </div>
-  <div class="studio__panel">
-    <form data-form onsubmit="return false">
-      ${seg("mod", "Taşları kim seçsin?", [["burc", "Burcum"], ["niyet", "Niyetim"], ["kendim", "Ben"]], "burc")}
-      <div data-for="burc" class="signs" role="radiogroup" aria-label="Burç">
-        ${ctx.tax.zodiac.map((z) => html`<label><input type="radio" name="burc" value="${z.slug}"${z.slug === "yengec" ? raw(" checked") : ""}><span><b aria-hidden="true">${z.symbol}</b>${z.name}</span></label>`)}
-      </div>
-      <div data-for="niyet" hidden>${seg("niyet", "Niyetin", ctx.tax.intentions.map((i) => [i.slug, i.name]), "huzur")}</div>
-      <p data-for="burc niyet tarif" class="why" data-why></p>
-      <div data-for="kendim" class="own" hidden>
-        <p>Taşlar sahnenin altında. Dokunduğun taş ipe takılır; ipteki bir boncuğa dokunursan onu değiştirebilirsin.</p>
-        <div class="own__row"><button class="btn btn--ghost" type="button" data-fill>Kalanını örüntüyle doldur</button><button class="btn btn--ghost" type="button" data-empty>Baştan başla</button></div>
-      </div>
+  <ol class="stepper">${step(1, "Ölçünü seç", "Bilek ve taş boyu")}${step(2, "Taşlarını diz", "Dokun ya da sürükle")}${step(3, "Listeye ekle", "Sana özel hazırlanır")}</ol>
 
-      <section class="mix" aria-labelledby="mix-t">
-        <h2 id="mix-t">Kullanılan taşlar</h2>
-        <ol data-mix></ol>
-        <p class="mix__note" data-mix-note></p>
-        <div class="mix__add" data-for="burc niyet tarif"><button type="button" class="btn btn--ghost" data-add-open aria-expanded="false" aria-controls="mix-ekle">Taş ekle</button>
-          <div id="mix-ekle" data-add-list hidden></div></div>
-      </section>
-      <div data-for="burc niyet tarif">${seg("dizilim", "Dizilim", [["sirali", "Tekrar eden"], ["gecisli", "Gruplu"], ["simetrik", "Simetrik"], ["serpme", "Serpme"]], "sirali")}</div>
-      <section class="strip"><h2>Boncuk sırası</h2>
-        <p>Boncuğu tutup yeni yerine sürükle. Bilekliğin üzerinde de sürükleyebilirsin.</p>
-        <ol data-strip></ol>
-        <button type="button" class="btn btn--ghost" data-reset hidden>Elle yaptığım sırayı bırak, düzene dön</button></section>
-
+  <form class="studio__left" data-form onsubmit="return false">
+    <section class="pane measure" id="olcu" aria-labelledby="olcu-t">
+      <h2 id="olcu-t">Ölçülerin</h2>
       <div class="wrist">
-        <label for="bilek">Bilek ölçün</label><output for="bilek" data-wrist-out></output>
+        <label for="bilek">Bilek ölçün</label>
+        <div class="wrist__set"><button type="button" data-wrist="-0.5" aria-label="Yarım santim azalt">−</button><output for="bilek" data-wrist-out></output><button type="button" data-wrist="0.5" aria-label="Yarım santim artır">+</button></div>
         <input id="bilek" name="bilek" type="range" min="12" max="22" step="0.5" value="16">
-        <p>Mezurayla bilek kemiğinin hemen üstünden, sıkmadan ölç.</p>
       </div>
-      ${seg("mm", "Boncuk çapı", [4, 6, 8, 10, 12].map((m) => [m, `${m} mm`]), 8)}
-      ${seg("durus", "Bilekte duruş", [["tam", "Tam oturan"], ["rahat", "Rahat"], ["bol", "Bol"]], "rahat")}
-      ${seg("ara", "Metal ara boncuk", [[0, "Yok"], [2, "2"], [4, "4"], [6, "6"]], 0)}
-      <div data-metal hidden>${seg("metal", "Metal rengi", [["bakir", "Bakır"], ["altin", "Altın"], ["gumus", "Gümüş"]], "bakir")}</div>
-      ${seg("yuzey", "Taş yüzeyi", [["duz", "Pürüzsüz"], ["kesme", "Kesme"]], "duz")}
+      ${seg("mm", "Taş boyutu", [4, 6, 8, 10, 12].map((m) => [m, `${m} mm`]), 8)}
+      <details class="more"><summary>Nasıl ölçerim, diğer ayarlar</summary>
+        <p>Mezurayla bilek kemiğinin hemen üstünden, sıkmadan ölç. Mezuran yoksa bir ip sar, ucunu işaretle, cetvelle ölç.</p>
+        ${seg("durus", "Bilekte duruş", [["tam", "Tam oturan"], ["rahat", "Rahat"], ["bol", "Bol"]], "rahat")}
+        ${seg("ara", "Metal ara boncuk", [[0, "Yok"], [2, "2"], [4, "4"], [6, "6"]], 0)}
+        <div data-metal hidden>${seg("metal", "Metal rengi", [["bakir", "Bakır"], ["altin", "Altın"], ["gumus", "Gümüş"]], "bakir")}</div>
+        ${seg("yuzey", "Taş yüzeyi", [["duz", "Pürüzsüz"], ["kesme", "Kesme"]], "duz")}
+      </details>
+    </section>
 
-      <p class="studio__care" data-care hidden></p>
-    </form>
-    <div class="buy" data-buy><p><strong data-price>Fiyat sorunuz</strong><small data-price-note></small></p>
-      <button class="btn btn--lg" type="button" data-cart>${icon("bag")} Listeye ekle</button></div>
-    <div class="studio__actions">
-      <button class="btn btn--lg" type="button" data-rethread>Yeniden diz</button>
-      <button class="btn btn--ghost btn--lg" type="button" data-undo disabled>Geri al</button>
-      <a class="btn btn--ghost btn--lg" data-wa href="#" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp'tan sor</a>
-      <button class="btn btn--ghost btn--lg" type="button" data-shot>Görseli indir</button>
-      <button class="btn btn--ghost btn--lg" type="button" data-link>Bağlantıyı kopyala</button>
+    <section class="pane stones" aria-labelledby="taslar-t">
+      <div class="stones__head"><h2 id="taslar-t">Doğal taşlar</h2>
+        <label class="find">${icon("search")}<span class="sr-only">Taş ara</span><input type="search" data-search placeholder="Taş ara" autocomplete="off"></label></div>
+      ${seg("mod", "Taşları süz", [["hepsi", "Tümü"], ["burc", "Burcum"], ["niyet", "Niyetim"]], "hepsi")}
+      <div class="advice" data-advice hidden>
+        <label data-for="burc"><span class="sr-only">Burcun</span><select name="burc">${ctx.tax.zodiac.map((z) => html`<option value="${z.slug}">${z.name}</option>`)}</select></label>
+        <label data-for="niyet"><span class="sr-only">Niyetin</span><select name="niyet">${ctx.tax.intentions.map((i) => html`<option value="${i.slug}">${i.name}</option>`)}</select></label>
+        <p data-why></p>
+        <div class="advice__go"><label><span class="sr-only">Dizilim</span><select name="dizilim"><option value="sirali">Tekrar eden</option><option value="gecisli">Gruplu</option><option value="simetrik">Simetrik</option><option value="serpme">Serpme</option></select></label>
+          <button type="button" class="btn" data-auto>Bu taşlarla diz</button></div>
+      </div>
+      <ul class="stones__grid" data-palette>${ctx.beadStones.map(card)}</ul>
+      <p class="stones__none" data-none hidden>Bu adla bir taşımız yok.</p>
+    </section>
+  </form>
+
+  <section class="pane board" aria-label="Bilekliğin">
+    <div class="board__bar"><p data-stats aria-live="polite"></p>
+      <div class="tools">
+        <button type="button" data-undo disabled>${icon("undo")}<span>Geri al</span></button>
+        <button type="button" data-fill>${icon("plus")}<span>Boşları doldur</span></button>
+        <button type="button" data-eraser aria-pressed="false">${icon("eraser")}<span>Silgi</span></button>
+        <button type="button" data-empty>${icon("trash")}<span>Temizle</span></button>
+      </div></div>
+    <div class="board__stage" data-stage>
+      <canvas data-canvas aria-label="Bilekliğin üç boyutlu görünümü. Boş yuvaya dokunarak taş koy, taşı sürükleyerek yerini değiştir." role="img"></canvas>
+      <p class="studio__nogl" data-nogl hidden>Bu tarayıcı 3B görünümü açamadı. Tasarımını yine de “Boncuk sırası” listesinden yapabilirsin.</p>
+      <div class="board__total" data-center><small data-center-label></small><strong data-center-value></strong><span data-center-note></span></div>
+      <button class="studio__skip" type="button" data-skip hidden>Animasyonu geç</button>
+      <button class="studio__view" type="button" data-view="egik">Eğik bak</button>
     </div>
-    <p class="studio__note">${DISCLAIMER}</p>
-  </div>
-</section>`;
+    <div class="hint"><p data-hint aria-live="polite"></p>
+      <div class="hint__tools" data-bead-tools hidden><button type="button" data-move="-1" aria-label="Seçili taşı bir geri al">${icon("left")}</button><button type="button" data-move="1" aria-label="Seçili taşı bir ileri al">${icon("right")}</button><button type="button" data-remove>Çıkar</button><button type="button" data-unselect>Bitti</button></div></div>
+  </section>
+
+  <aside class="pane summary" aria-labelledby="tasarim-t">
+    <h2 id="tasarim-t">Tasarımın</h2>
+    <dl class="tiles"><div><dt>Bilek</dt><dd data-t-wrist></dd></div><div><dt>Taş</dt><dd data-t-mm></dd></div><div><dt>Adet</dt><dd data-t-n></dd></div></dl>
+    <ul class="lines" data-lines></ul>
+    <p class="summary__empty" data-lines-empty>Henüz taş eklemedin. Bir taşa dokunarak başla.</p>
+    <details class="more strip" data-strip-box><summary>Boncuk sırası</summary>
+      <p>Taşı tutup yeni yerine sürükle ya da seçip ok tuşlarını kullan.</p><ol data-strip></ol></details>
+    <p class="studio__care" data-care hidden></p>
+    <div class="buy" data-buy>
+      <p><span>Toplam</span><strong data-price></strong></p>
+      <button class="btn btn--lg btn--block" type="button" data-cart disabled>${icon("bag")} Listeye ekle</button>
+      <small data-price-note aria-live="polite"></small></div>
+    <div class="summary__more">
+      <a class="btn btn--ghost" data-wa href="#" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp'tan sor</a>
+      <button class="link-btn" type="button" data-shot>Görseli indir</button>
+      <button class="link-btn" type="button" data-link>Bağlantıyı kopyala</button>
+    </div>
+  </aside>
+
+  <div class="studio__bar"><a href="#olcu" data-bar-size></a><p><small data-bar-label></small><strong data-bar-price></strong></p><button class="btn" type="button" data-cart disabled>Listeye ekle</button></div>
+</section>
+<p class="studio__note container">${DISCLAIMER}</p>
+<dialog class="info" data-info-box aria-labelledby="bilgi-t"><button type="button" class="icon-btn" data-info-close aria-label="Kapat">${icon("close")}</button>
+  <span class="bead" data-info-bead></span><h2 class="display" id="bilgi-t" data-info-name></h2><p data-info-text></p><p class="info__care" data-info-care></p>
+  <button type="button" class="btn btn--lg btn--block" data-info-pick>Bu taşı ekle</button></dialog>
+<script type="application/json" id="ts-info">${raw(JSON.stringify(Object.fromEntries(ctx.beadStones.map((s) => [s.slug, { text: ctx.stoneBySlug[s.slug].text, care: ctx.stoneBySlug[s.slug].care }]))).replace(/</g, "\\u003c"))}</script>`;
   return layout(ctx, {
     title: "Bileklik Atölyesi", path: "/atolye/", bodyClass: "is-studio", modules: ["atolye.js"], content,
-    description: "Bilek ölçünü ve boncuk çapını gir; doğal taş bilekliğini burcuna, niyetine göre ya da kendi seçiminle üç boyutlu olarak diz.",
+    description: "Bilek ölçünü ve taş boyunu seç, doğal taşlarını tek tek diz. Bilekliğini üç boyutlu gör, fiyatını anında öğren.",
   });
 }
 

@@ -16,6 +16,8 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "tassifasi", "database_id": "04f03e67-a0a1-4fdc-996c-6b59d0e7f07f" }
   ],
+  // Yeni sipariş bildirimi. Alıcı panelden ayarlanır ve Cloudflare'de doğrulanmış olmalıdır (Email Routing > Destination addresses).
+  "send_email": [{ "name": "EPOSTA", "allowed_sender_addresses": ["siparis@tassifasi.com"] }],
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": true, "traces": { "enabled": true } }

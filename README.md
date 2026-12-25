@@ -85,7 +85,8 @@ Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derl
 - **Satış anahtarı:** Panel → Ayarlar → “Siteden satış açık”. Kapalıyken site WhatsApp listesiyle çalışır. IBAN, satıcı bilgileri ve kargo ücreti dolmadan açılmaz.
 - Bileklik fiyatı `src/assets/js/fiyat.js` içindedir; tarayıcı ve sunucu aynı kodu kullanır, kesin tutarı sunucu hesaplar.
 - Fiyatı boş taş/çap atölyede satışa kapalıdır. Stoğu boş ürün sayılmaz. İptal, stoğu geri yükler.
-- Ödeme havale/EFT'dir; panelden “Ödeme geldi” ile onaylanır. E-posta gönderilmez.
+- Ödeme havale/EFT'dir; panelden “Ödeme geldi” ile onaylanır.
+- Yeni siparişte satıcıya e-posta gider (`worker/eposta.js`, gönderen `siparis@tassifasi.com`). Alıcı panelden ayarlanır, Cloudflare'de doğrulanmış olmalıdır. Müşteriye e-posta gönderilmez.
 - Panel şifresi veritabanında yalnız SHA-256 özetiyle durur (`settings.panel_hash`); bu yüzden uzun ve rastgele olmalıdır.
 - Yeni ürün eklemek ve ad/görsel değiştirmek hâlâ `products.json` üzerindendir.
 - Yerelde: `npm run dev:magaza` (http://localhost:8787, yerel veritabanı).
