@@ -142,8 +142,8 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ""}
 <link rel="icon" href="/assets/img/brand/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/assets/img/brand/icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="preload" href="/assets/fonts/cormorant-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/poppins-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/poppins-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v=${ctx.version}">
 ${modules.length ? html`<link rel="stylesheet" href="/assets/css/3d.css?v=${ctx.version}">
 <link rel="modulepreload" href="/assets/vendor/three/three-0.188.0.min.js">` : ""}

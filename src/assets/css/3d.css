@@ -38,8 +38,8 @@
 .hero3d__copy--b { right: var(--gutter); transform: translateY(calc(-50% + (1 - var(--p)) * 110px)); opacity: calc((var(--p) - .62) * 4.5); visibility: hidden; }
 .is-late .hero3d__copy--b { visibility: visible; }
 .is-late .hero3d__copy--a { visibility: hidden; }
-.hero3d__title { font-variant-numeric: lining-nums; font-size: clamp(3rem, 6.1vw, 5.7rem); line-height: .98; margin-bottom: 24px; text-wrap: balance; }
-.hero3d__title--b { font-size: clamp(2.7rem, 5vw, 4.6rem); }
+.hero3d__title { font-variant-numeric: lining-nums; font-size: clamp(2.22rem, 4.51vw, 4.22rem); line-height: 1.1; margin-bottom: 24px; text-wrap: balance; }
+.hero3d__title--b { font-size: clamp(2rem, 3.7vw, 3.4rem); }
 .hero3d__lead { font-size: clamp(1.05rem, 1.35vw, 1.2rem); line-height: 1.6; color: rgba(233, 243, 230, .84); max-width: 38ch; margin-bottom: 34px; }
 .hero3d__actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
@@ -47,7 +47,7 @@
 .paths__title { margin-bottom: clamp(28px, 4vw, 48px); }
 .paths__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
 .path { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(28px, 4vw, 52px); border-radius: var(--radius-l); }
-.path h3 { font-size: clamp(2rem, 3.2vw, 2.9rem); margin-bottom: 14px; }
+.path h3 { font-size: clamp(1.48rem, 2.37vw, 2.15rem); margin-bottom: 14px; }
 .path p { max-width: 44ch; margin-bottom: 28px; }
 .path .btn { margin-top: auto; }
 .path--night { background: radial-gradient(120% 90% at 85% 10%, #2C5F42, var(--night) 62%); color: var(--moonlit); }
@@ -62,7 +62,7 @@
 /* ───────── Atölye ───────── */
 .studio { --gap: 14px; display: grid; grid-template: auto minmax(0, 1fr) / minmax(320px, 372px) minmax(0, 1fr) minmax(280px, 330px); gap: var(--gap); height: max(680px, calc(100svh - var(--header-h))); padding: 0 var(--gutter) 16px; }
 .pane { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
-.pane h2 { font: 600 1.45rem/1.1 var(--font-display); }
+.pane h2 { font: 600 1.07rem/1.1 var(--font-display); }
 .stepper { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; }
 .stepper li { display: flex; align-items: center; gap: 12px; padding: 6px 22px 6px 6px; border-radius: var(--pill); font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--muted); }
 .stepper b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--linen); font-variant-numeric: tabular-nums; }
@@ -144,7 +144,7 @@
 .board__total { position: absolute; left: 50%; top: 50%; width: max-content; max-width: 40%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; text-align: center; pointer-events: none; transition: opacity .3s; }
 .board__total.is-off, .board__total.is-tilted { opacity: 0; }
 .board__total small { font-size: 14px; color: var(--muted); }
-.board__total strong { font: 600 clamp(1.7rem, 3.2vw, 2.9rem)/1.05 var(--font-display); font-variant-numeric: lining-nums; }
+.board__total strong { font: 600 clamp(1.26rem, 2.37vw, 2.15rem)/1.05 var(--font-display); font-variant-numeric: lining-nums; }
 .board__total span { font-size: 14px; line-height: 1.35; color: var(--text-soft); }
 .studio__nogl { position: absolute; inset: 40% 12% auto; text-align: center; }
 .studio__view { position: absolute; right: 12px; bottom: 8px; min-height: 40px; padding: 4px 14px; border: 0; border-radius: var(--pill); background: rgba(252, 250, 245, .85); font-size: 14px; font-weight: 500; }
@@ -176,7 +176,7 @@
 .studio__care { padding: 12px 16px; border-radius: 14px; background: #F6E6D3; color: #6B3D1C; font-size: 14px; line-height: 1.45; }
 .buy { display: grid; gap: 10px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line-strong); }
 .buy p { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.buy strong { font: 600 1.9rem/1.1 var(--font-display); font-variant-numeric: lining-nums; }
+.buy strong { font: 600 1.41rem/1.1 var(--font-display); font-variant-numeric: lining-nums; }
 .buy small { font-size: 14px; text-align: center; color: var(--muted); }
 .summary__more { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; gap: 4px 8px; }
 .summary__more .btn { grid-column: 1 / -1; width: 100%; }
@@ -190,7 +190,7 @@
 .info::backdrop { background: rgba(19, 40, 27, .5); }
 .info .icon-btn { position: absolute; top: 12px; right: 12px; }
 .info .bead { width: 104px; }
-.info h2 { margin: 10px 0 8px; font-size: 2rem; }
+.info h2 { margin: 10px 0 8px; font-size: 1.48rem; }
 .info p { text-align: left; font-size: 15.5px; }
 .info__care { margin: 12px 0 20px; color: var(--muted); }
 
@@ -227,7 +227,7 @@
 /* ───────── Taş Haritam ───────── */
 .chart { margin-top: calc(var(--header-h) * -1); padding-block: calc(var(--header-h) + 40px) 80px; background: radial-gradient(60% 70% at 76% 42%, #234C35, var(--night) 60%, var(--deep)); color: var(--moonlit); }
 .chart__grid { display: grid; grid-template-columns: 1fr .95fr; gap: clamp(32px, 6vw, 88px); align-items: start; }
-.chart__title { font-size: clamp(2.7rem, 5vw, 4.5rem); margin-bottom: 18px; text-wrap: balance; }
+.chart__title { font-size: clamp(2rem, 3.7vw, 3.33rem); margin-bottom: 18px; text-wrap: balance; }
 .chart__lead { color: rgba(233, 243, 230, .82); max-width: 52ch; margin-bottom: 32px; }
 .chart small { font-size: 13.5px; font-weight: 400; color: rgba(233, 243, 230, .68); }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
@@ -272,11 +272,11 @@
 .result__stones { display: grid; gap: 26px; margin-bottom: 36px; }
 .result__stones li { display: grid; grid-template-columns: 58px 1fr; gap: 18px; }
 .result__stones .bead { width: 58px; }
-.result__stones h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.75rem; }
+.result__stones h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.29rem; }
 .result__stones small { font: 600 1rem var(--font-ui); font-variant-numeric: tabular-nums; }
 .result__stones .bar { display: block; height: 6px; margin: 8px 0 10px; border-radius: 3px; background: linear-gradient(var(--b), var(--b)) 0 / var(--w) 100% no-repeat, var(--linen); }
 .result__stones .why { font-size: 14.5px; color: var(--muted); }
-.result__how { font-size: 2.1rem; margin: clamp(48px, 7vw, 88px) 0 10px; }
+.result__how { font-size: 1.55rem; margin: clamp(48px, 7vw, 88px) 0 10px; }
 .facts > div { display: grid; grid-template-columns: 210px 1fr; gap: 6px 24px; padding: 18px 0; border-top: 1px solid var(--line); }
 .facts dt { color: var(--muted); }
 .facts dd { display: grid; grid-template-columns: 1.3fr 1fr; gap: 4px 28px; }
@@ -296,7 +296,7 @@
   .hero3d__copy--b { transform: translateY(calc((1 - var(--p)) * 90px)); }
   .hero3d__stage::after { content: ""; position: absolute; inset: 48% 0 0; background: linear-gradient(transparent, rgba(6, 16, 10, .82) 48%); pointer-events: none; }
   .hero3d__wrap { z-index: 1; }
-  .hero3d__title { font-size: clamp(2.5rem, 10.6vw, 4rem); margin-bottom: 14px; }
+  .hero3d__title { font-size: clamp(1.85rem, 7.84vw, 2.96rem); margin-bottom: 14px; }
   .hero3d__lead { margin: 0 auto 22px; font-size: 1.02rem; }
   .hero3d__actions { justify-content: center; }
   .is-flat .hero3d__flat { right: 50%; top: 27%; transform: translate(50%, -50%); width: 60vw; }
