@@ -96,7 +96,7 @@ async function build() {
   cpSync(join(SRC, "assets"), join(OUT, "assets"), { recursive: true });
 
   const hash = createHash("sha1");
-  for (const f of ["css/site.css", "css/3d.css", "css/magaza.css", "js/fiyat.js", "js/odeme.js", "js/siparis.js", "js/panel.js", "js/site.js", "js/motion.js", "js/calc.js", "js/bicim.js", "js/atolye.js", "js/harita.js", "js/3d/stones.js", "js/3d/bicim-geo.js", "js/3d/bracelet.js", "js/3d/hero.js"]) hash.update(readFileSync(join(SRC, "assets", f)));
+  for (const f of ["css/site.css", "css/3d.css", "css/magaza.css", "css/panel.css", "js/fiyat.js", "js/maliyet.js", "js/odeme.js", "js/siparis.js", "js/panel.js", "js/panel/ortak.js", "js/panel/grafik.js", "js/panel/ozet.js", "js/panel/satis.js", "js/panel/stok.js", "js/panel/katalog.js", "js/site.js", "js/motion.js", "js/calc.js", "js/bicim.js", "js/atolye.js", "js/harita.js", "js/3d/stones.js", "js/3d/bicim-geo.js", "js/3d/bracelet.js", "js/3d/hero.js"]) hash.update(readFileSync(join(SRC, "assets", f)));
   ctx.version = hash.digest("hex").slice(0, 8);
 
   // İllüstrasyonlar

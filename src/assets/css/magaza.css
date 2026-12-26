@@ -1,4 +1,4 @@
-/* Taş Şifası — ödeme, sipariş takibi ve yönetim paneli */
+/* Taş Şifası — ödeme ve sipariş takibi (yönetim paneli: panel.css) */
 .store { padding-block: clamp(28px, 5vw, 64px) clamp(64px, 8vw, 110px); }
 .store__title { font-size: clamp(1.85rem, 3.7vw, 2.89rem); margin-bottom: 28px; }
 .store__empty { display: grid; justify-items: start; gap: 20px; font-size: 1.1rem; }
@@ -9,7 +9,7 @@
 .f--wide { grid-column: 1 / -1; }
 .f label { font-size: 15px; font-weight: 500; }
 .f small { font-weight: 400; color: var(--muted); }
-:is(.f, .tbl) :is(input:not([type="checkbox"]), select, textarea) { width: 100%; min-height: 50px; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--paper); font-size: 16px; }
+.f :is(input, select, textarea) { width: 100%; min-height: 50px; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--paper); font-size: 16px; }
 .f [aria-invalid="true"] { border-color: #A2483B; }
 .f__err { font-size: 14.5px; color: #96392C; }
 .sum { position: sticky; top: 96px; padding: clamp(22px, 3vw, 36px); border-radius: var(--radius-l); background: var(--linen); }
@@ -54,49 +54,5 @@
 .order__doc pre { padding-inline: 0; }
 .order__keep { font-size: 14.5px; color: var(--muted); }
 
-/* ───────── Panel ───────── */
-.panel__top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px 28px; padding: 12px var(--gutter); background: var(--paper); border-bottom: 1px solid var(--line); }
-.panel__top img { width: auto; height: 26px; }
-.panel__top nav { display: flex; gap: 4px; overflow-x: auto; }
-.panel__top nav button { flex: none; min-height: 44px; padding: 8px 16px; border: 0; border-radius: var(--pill); background: none; font-weight: 500; }
-.panel__top nav button[aria-current] { background: var(--forest); color: var(--cream); }
-.panel__top .link-btn { margin-left: auto; }
-.panel main { max-width: 1120px; margin-inline: auto; padding: 32px var(--gutter) 90px; }
-.panel__head { margin-bottom: 24px; }
-.panel__head h1 { font-size: clamp(1.55rem, 2.96vw, 2.07rem); margin-bottom: 8px; font-variant-numeric: lining-nums; }
-.panel__head p { max-width: 68ch; color: var(--text-soft); }
-.login { display: grid; gap: 20px; max-width: 360px; margin: 10vh auto; }
-.login h1 { font-size: 1.92rem; }
-.notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; margin-bottom: 24px; border-radius: var(--radius); background: #F6E6D3; color: #5E3517; }
-.panel .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
-.row { display: grid; grid-template-columns: 90px minmax(0, 1.6fr) 130px 110px 140px; gap: 14px; align-items: center; width: 100%; min-height: 58px; padding: 12px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
-.row:hover { background: var(--paper); }
-.st { justify-self: end; padding: 5px 12px; border-radius: var(--pill); background: var(--linen); font-size: 14px; font-style: normal; font-weight: 500; white-space: nowrap; }
-.st--bekliyor { background: #F3D9BC; color: #5E3517; } .st--odendi, .st--hazirlaniyor { background: var(--mint-2); } .st--iptal { opacity: .6; }
-.more { margin-top: 18px; }
-.od { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 48px; }
-.od h2 { font-size: 1.26rem; margin-bottom: 8px; }
-.od p { margin-bottom: 16px; }
-.od .f { margin-top: 16px; }
-.od__act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.tbl { overflow-x: auto; }
-.tbl table { width: 100%; border-collapse: collapse; }
-.tbl th, .tbl td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
-.tbl tbody th { font-weight: 500; min-width: 140px; vertical-align: middle; }
-.tbl thead th { font-size: 14.5px; }
-.tbl input:not([type="checkbox"]) { min-width: 76px; min-height: 44px; padding: 8px 12px; }
-.tbl input[type="checkbox"] { width: 24px; height: 24px; margin: 10px 0; accent-color: var(--forest); }
-.tbl .bulk > * { background: var(--linen); }
-.panel__save { position: sticky; bottom: 0; padding: 16px 0; background: linear-gradient(transparent, var(--cream) 30%); }
-.set fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin: 0; padding: 26px 0; border: 0; border-top: 1px solid var(--line); }
-.set legend { float: left; grid-column: 1 / -1; padding: 0; font-size: 1.26rem; }
-.set fieldset > p { grid-column: 1 / -1; }
-.set__open { margin: 0 0 26px; padding: 18px 22px; border-radius: var(--radius); background: var(--mint); }
-.panel__toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 20; max-width: 92vw; padding: 14px 22px; border-radius: var(--radius); background: var(--forest); color: var(--cream); }
-.panel__toast.is-err { background: #8C3326; }
-@media (max-width: 820px) {
-  .pay, .od { grid-template-columns: minmax(0, 1fr); } .sum { position: static; }
-  .panel__top { flex-wrap: wrap; } .panel__top nav { order: 3; width: 100%; }
-  .row { grid-template-columns: 74px minmax(0, 1fr) auto; } .row > span:nth-child(3) { display: none; } .row .st { grid-column: 2 / -1; justify-self: start; }
-}
-@media (max-width: 520px) { .pay__fields, .set fieldset { grid-template-columns: minmax(0, 1fr); } .order__steps { grid-template-columns: 1fr; } .order__steps li { border-top: 0; border-left: 5px solid var(--sand); padding: 6px 12px; } .bank dl div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+@media (max-width: 820px) { .pay { grid-template-columns: minmax(0, 1fr); } .sum { position: static; } }
+@media (max-width: 520px) { .pay__fields { grid-template-columns: minmax(0, 1fr); } .order__steps { grid-template-columns: 1fr; } .order__steps li { border-top: 0; border-left: 5px solid var(--sand); padding: 6px 12px; } .bank dl div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }

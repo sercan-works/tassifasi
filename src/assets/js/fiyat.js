@@ -1,6 +1,7 @@
 // Fiyat hesabı: tarayıcı (gösterim) ve Worker (kesin tutar) aynı kodu kullanır. Tutarlar kuruştur.
 import { fitOf, FITS, EN_COK } from "./calc.js";
 import { BICIM, BICIM_KODU } from "./bicim.js";
+import { boncukAnahtari, tasarimParcalari, anahtarCoz } from "./maliyet.js";
 
 export const MM = [4, 6, 8, 10, 12];
 export const METALLER = { bakir: "Bakır", altin: "Altın", gumus: "Gümüş" };
@@ -29,18 +30,22 @@ export function kesimCoz(q, n) {
 
 /** Kesimin fiyat farkı (%). Yuvarlakta 0; panelde boş bırakılan kesim satışa kapalıdır (null). */
 export const kesimFarki = (kesim, K) => (kesim === "yuvarlak" ? 0 : K.ayar.kesim?.[kesim] ?? null);
-/** Bir boncuğun kuruş fiyatı; fiyatı ya da kesim farkı girilmemişse null. */
-export function boncukFiyati(tas, kesim, mm, K) { const k = K.boncuk[tas]?.[mm], f = kesimFarki(kesim, K); return k && f != null ? (k * (100 + f)) / 100 : null; }
+/** Bir boncuğun kuruş fiyatı; fiyatı ya da kesim farkı girilmemişse, ya da stoğu bittiyse null. K.stok yalnız sayılan kalemleri taşır. */
+export function boncukFiyati(tas, kesim, mm, K) { const k = K.boncuk[tas]?.[mm], f = kesimFarki(kesim, K); return k && f != null && K.stok?.[boncukAnahtari(tas, kesim, mm)] !== 0 ? (k * (100 + f)) / 100 : null; }
 
-/** Bileklik = boncuklar (kesim farkıyla) + metal ara boncuklar + işçilik; üst TL'ye yuvarlanır. eksik: fiyatı girilmemiş kalemler. */
+/** Bileklik = boncuklar (kesim farkıyla) + metal ara boncuklar + işçilik; üst TL'ye yuvarlanır. eksik: fiyatı girilmemiş ya da stoğu yetmeyen kalemler. */
 export function bileklikFiyati(t, K) {
   const eksik = new Set(); let yuzde = 0; // toplam tam sayıyla yapılır: kuruş × yüzde
   t.taslar.forEach((s, i) => { const k = K.boncuk[s]?.[t.mm], f = kesimFarki(t.kesimler[i], K); if (!k) eksik.add(s); if (f == null) eksik.add(`kesim:${t.kesimler[i]}`); if (k && f != null) yuzde += k * (100 + f); });
   const metal = t.ara ? K.ayar.metal[t.metal] : 0; if (t.ara && !metal) eksik.add(`metal:${t.metal}`);
+  if (K.stok) for (const [k, n] of Object.entries(tasarimParcalari(t))) if (K.stok[k] < n) eksik.add(`stok:${K.stok[k]}:${k}`);
   if (eksik.size) return { kurus: null, eksik: [...eksik] };
   return { kurus: Math.ceil((yuzde / 100 + t.ara * metal + K.ayar.iscilik) / 100) * 100, eksik: [] };
 }
 /** Eksik kalemin müşteriye görünen adı. ad: taş slug → isim */
-export const eksikAdi = (e, ad) => (e.startsWith("kesim:") ? `${BICIM[e.slice(6)].ad.toLocaleLowerCase("tr")} kesim` : e.startsWith("metal:") ? "metal ara boncuk" : ad(e) || e);
+export function eksikAdi(e, ad) {
+  if (e.startsWith("stok:")) { const [, n, ...k] = e.split(":"), p = anahtarCoz(k.join(":")), isim = p.tur === "metal" ? "metal ara boncuk" : `${ad(p.tas) || p.tas}${p.kesim === "yuvarlak" ? "" : ` ${BICIM[p.kesim].ad.toLocaleLowerCase("tr")}`}`; return +n ? `${isim} (stokta ${n} adet)` : `${isim} (tükendi)`; }
+  return e.startsWith("kesim:") ? `${BICIM[e.slice(6)].ad.toLocaleLowerCase("tr")} kesim` : e.startsWith("metal:") ? "metal ara boncuk" : ad(e) || e;
+}
 
 export const kargoUcreti = (ara, ayar) => (ayar.limit && ara >= ayar.limit ? 0 : ayar.kargo || 0);

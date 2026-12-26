@@ -13,7 +13,7 @@ ziyaretçi ürünleri “Sipariş listem”e ekler, liste tek dokunuşla hazır 
 ```bash
 npm run dev     # derler, http://localhost:4321 adresinde açar, değişiklikleri izler
 npm run build   # yalnızca dist/ klasörünü üretir
-npm test        # hesaplar, kesim ölçüleri ve JS sözdizimi
+npm test        # hesaplar, kesim ölçüleri, JS sözdizimi, mağaza ve stok (mağaza testleri Node 22.5+ ister, eskisinde atlanır)
 ```
 
 ## Klasörler
@@ -86,17 +86,28 @@ Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derl
 ## Mağaza
 
 - Statik sayfalar `dist/`ten, `/api/*` `worker/index.js`'ten gelir; veriler D1 veritabanında (`migrations/`). Tutarlar kuruştur.
-- **Panel:** `/panel/`. Siparişler, taş × çap boncuk fiyatları, ürün fiyatı ve stoğu, IBAN, satıcı, kargo ve işçilik ayarları.
+- **Panel:** `/panel/`. Genel bakış, kâr raporu, siparişler, kargo, müşteriler, stok, mal alımı, ürün ve boncuk fiyatları, ayarlar.
+  Arayüz `src/assets/js/panel.js` ve `src/assets/js/panel/`, stil `src/assets/css/panel.css`, sunucu `worker/` (`index.js` yollar ve siparişler, `stok.js` stok ve alım, `rapor.js` listeler ve raporlar).
 - **Satış anahtarı:** Panel → Ayarlar → “Siteden satış açık”. Kapalıyken site WhatsApp listesiyle çalışır. IBAN, satıcı bilgileri ve kargo ücreti dolmadan açılmaz.
 - Bileklik fiyatı `src/assets/js/fiyat.js` içindedir; tarayıcı ve sunucu aynı kodu kullanır, kesin tutarı sunucu hesaplar.
 - Boncuk fiyatı yuvarlak kesim içindir; öteki kesimler Ayarlar → “Kesim farkları (%)” ile hesaplanır. Farkı boş kesim satışa kapalıdır.
-- Fiyatı boş taş/çap atölyede satışa kapalıdır. Stoğu boş ürün sayılmaz. İptal, stoğu geri yükler.
+- Fiyatı boş taş/çap atölyede satışa kapalıdır. Stok kartı olmayan ürün ve taş sayılmaz, sınırsız satılır.
 - Ödeme havale/EFT'dir; panelden “Ödeme geldi” ile onaylanır.
 - Yeni siparişte satıcıya e-posta gider (`worker/eposta.js`, gönderen `siparis@tassifasi.com`). Alıcı panelden ayarlanır, Cloudflare'de doğrulanmış olmalıdır. Müşteriye e-posta gönderilmez.
 - Panel şifresi veritabanında yalnız SHA-256 özetiyle durur (`settings.panel_hash`); bu yüzden uzun ve rastgele olmalıdır.
 - Yeni ürün eklemek ve ad/görsel değiştirmek hâlâ `products.json` üzerindendir.
 - Yerelde: `npm run dev:magaza` (http://localhost:8787, yerel veritabanı).
 - Şema değişikliği yayınla gelmez: önce `npx wrangler d1 migrations apply tassifasi --remote`.
+
+### Stok, maliyet ve kâr
+
+- **Mal alımı** stoğu artırır ve maliyeti belirler. Boncuk dizi olarak girilebilir (dizi × dizideki boncuk). Kargo, gümrük gibi ek masraf satırlara tutarları oranında bölünür.
+- **Birim maliyet** ağırlıklı ortalamadır: stok değeri / stok adedi (`src/assets/js/maliyet.js`). Alış fiyatı değişince ortalama kendiliğinden kayar; geçmiş satışların maliyeti değişmez.
+- **Satış** (siteden ya da panelde “Satış ekle”) stoktan düşer; bileklikte her boncuk ve ara boncuk ayrı düşer. Yetmeyen stokla sipariş açılmaz. Site siparişi ödeme beklerken de stoğu ayırır.
+- **İptal ve iade** stoğu eski değeriyle geri yükler; “Ürünler stoğa geri dönsün” kapatılırsa mal kayıp sayılır.
+- **Ciro**, ödemesi gelen ve iptal edilmeyen siparişlerin ürün tutarıdır; ödeme gününe yazılır, kargo ücreti girmez. **Brüt kâr** = ciro − satılan malın maliyeti (bileklikte Ayarlar'daki sarf dahil). Genel giderler ve ödenen kargo hesapta yoktur.
+- Alımı ya da açılış stoğu girilmemiş malın maliyeti bilinmez; bu satışlar kâra katılmaz, raporda ayrıca yazılır.
+- Stoktaki her değişiklik `stock_moves` tablosuna yazılır, `stock` güncel bakiyedir. İkisini elle değiştirmeyin; düzeltme panelde Stok → “Düzelt”.
 
 ## İçerik hakkında
 

@@ -1,86 +1,43 @@
 // Taş Şifası mağaza API'si. Statik sayfalar ASSETS'ten sunulur; buraya yalnız /api/* gelir.
-import calc from "../src/data/calc.json";
-import urunler from "../src/data/products.json";
-import rehber from "../src/data/stones.json";
-import atolye from "../src/data/atolye-taslari.json";
-import iller from "../src/data/cities.json";
-import { MM, METALLER, tasarimCoz, bileklikFiyati, eksikAdi, kargoUcreti, tl } from "../src/assets/js/fiyat.js";
-import { BICIMLER, BICIM } from "../src/assets/js/bicim.js";
+import iller from "../src/data/cities.json" with { type: "json" };
+import { tasarimCoz, bileklikFiyati, eksikAdi, kargoUcreti, tl, MM } from "../src/assets/js/fiyat.js";
+import { urunAnahtari } from "../src/assets/js/maliyet.js";
+import { Hata, json, govde, metin, kurusOku, istekOku, yukle, no, urunler, TAS, URUN, BONCUK, DURUMLAR, AYARLAR, ZORUNLU, GUN } from "./ortak.js";
+import { siparisSorgulari, iadeSorgulari, bileklikKalemi, yetmeyenler, stokHatasi, stokYollari } from "./stok.js";
+import { raporYollari } from "./rapor.js";
 import { sozlesme } from "./sozlesme.js";
 import { siparisEpostasi, denemeEpostasi } from "./eposta.js";
 
-const TAS = Object.fromEntries([...rehber, ...atolye].map((t) => [t.slug, t.name])), URUN = Object.fromEntries(urunler.map((u) => [u.slug, u]));
-// Boncuk olarak satılabilen taşlar: rehberdekiler (calc.json) + yalnız atölyede olanlar
-const BONCUK = { ...calc.beads, ...Object.fromEntries(atolye.map((t) => [t.slug, t])) }, KODLAR = Object.fromEntries(Object.entries(BONCUK).map(([slug, b]) => [b.code, slug]));
-/* Kesim farkı (%). "Kesme"nin anahtarı eskiden beri "kesme"dir; ötekiler "kesim_…". Boş: kesim satışa kapalı. */
-const KESIM_ANAHTARI = Object.fromEntries(BICIMLER.filter((b) => b.slug !== "yuvarlak").map((b) => [b.slug, b.slug === "kesme" ? "kesme" : `kesim_${b.slug}`]));
-export const DURUMLAR = ["bekliyor", "odendi", "hazirlaniyor", "kargoda", "teslim", "iptal"];
-const GUN = 86400000, OTURUM = 14 * GUN;
-
-/* Panelden değiştirilebilen ayarlar. tur: metin | kurus | sayi | yuzde (boş olabilir) | anahtar */
-const AYARLAR = {
-  acik: { tur: "anahtar", v: "0" }, hesap_ad: { tur: "metin" }, iban: { tur: "metin" }, banka: { tur: "metin" },
-  satici_ad: { tur: "metin" }, satici_adres: { tur: "metin", max: 300 }, satici_tel: { tur: "metin" }, satici_eposta: { tur: "metin" }, satici_vergi: { tur: "metin" }, bildirim: { tur: "metin" },
-  kargo: { tur: "kurus" }, limit: { tur: "kurus" }, iscilik: { tur: "kurus" }, metal_bakir: { tur: "kurus" }, metal_altin: { tur: "kurus" }, metal_gumus: { tur: "kurus" },
-  ...Object.fromEntries(Object.values(KESIM_ANAHTARI).map((k) => [k, { tur: "yuzde", v: k === "kesme" ? "0" : "", min: -90, max: 900 }])),
-  odeme_gun: { tur: "sayi", v: "3", min: 1, max: 30 }, kargo_gun: { tur: "sayi", v: "3", min: 1, max: 20 },
-};
-const ZORUNLU = { hesap_ad: "Hesap sahibi", iban: "IBAN", satici_ad: "Satıcı adı", satici_adres: "Satıcı adresi", satici_tel: "Satıcı telefonu", satici_eposta: "Satıcı e-postası", kargo: "Kargo ücreti" };
-
-class Hata extends Error { constructor(status, mesaj, ek) { super(mesaj); this.status = status; this.ek = ek; } }
-const json = (v, status = 200, h = {}) => Response.json(v, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...h } });
+const OTURUM = 14 * GUN;
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha = async (s) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 const rastgele = (n = 24) => hex(crypto.getRandomValues(new Uint8Array(n)));
 /** İki özeti sabit sürede karşılaştırır (ikisi de 64 haneli SHA-256). */
 const ayni = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
-async function govde(req, max = 40000) {
-  if (!(req.headers.get("Content-Type") || "").startsWith("application/json")) throw new Hata(415, "Geçersiz istek.");
-  if (+(req.headers.get("Content-Length") || 0) > max) throw new Hata(413, "İstek çok büyük.");
-  const parca = [], r = req.body?.getReader(); let n = 0;
-  for (; r;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > max) { await r.cancel(); throw new Hata(413, "İstek çok büyük."); } parca.push(value); }
-  const buf = new Uint8Array(n); let o = 0; for (const p of parca) { buf.set(p, o); o += p.length; }
-  let v; try { v = JSON.parse(new TextDecoder().decode(buf)); } catch { v = null; }
-  if (!v || typeof v !== "object" || Array.isArray(v)) throw new Hata(400, "Geçersiz istek."); return v;
-}
 const ipOzeti = (req) => sha("tassifasi:" + (req.headers.get("CF-Connecting-IP") || "yerel"));
 
-async function yukle(db) {
-  const [a, b, p] = await db.batch([db.prepare("SELECT key, value FROM settings"), db.prepare("SELECT stone, mm, kurus FROM bead_prices"), db.prepare("SELECT slug, kurus, stock, hidden FROM products")]);
-  const ayar = Object.fromEntries(Object.entries(AYARLAR).map(([k, d]) => [k, d.v ?? ""])); let sifre = "";
-  for (const r of a.results) { if (r.key === "panel_hash") sifre = r.value; else if (Object.hasOwn(AYARLAR, r.key)) ayar[r.key] = r.value; }
-  const boncuk = {}; for (const r of b.results) (boncuk[r.stone] ||= {})[r.mm] = r.kurus;
-  const urun = {}; for (const r of p.results) if (URUN[r.slug]) urun[r.slug] = { kurus: r.kurus, stok: r.stock, gizli: !!r.hidden };
-  const eksik = Object.keys(ZORUNLU).filter((k) => ayar[k] === "").map((k) => ZORUNLU[k]);
-  const K = { acik: ayar.acik === "1" && !eksik.length, kodlar: KODLAR, boncuk, urun, ayar: { kargo: +ayar.kargo || 0, limit: +ayar.limit || 0, iscilik: +ayar.iscilik || 0, kesim: Object.fromEntries(Object.entries(KESIM_ANAHTARI).map(([slug, k]) => [slug, ayar[k] === "" ? null : +ayar[k]])), gun: +ayar.odeme_gun, metal: { bakir: +ayar.metal_bakir || 0, altin: +ayar.metal_altin || 0, gumus: +ayar.metal_gumus || 0 } } };
-  return { ayar, K, eksik, sifre };
-}
-
 /* ───────── Sepet ───────── */
-function sepetHesapla(liste, K) {
+function sepetHesapla(liste, K, stok) {
   if (!Array.isArray(liste) || !liste.length || liste.length > 30) throw new Hata(400, "Sepet boş ya da çok kalabalık.");
-  const istenen = {}, kalemler = liste.map((x) => {
+  const kalemler = liste.map((x) => {
     const qty = x?.adet; if (!Number.isInteger(qty) || qty < 1 || qty > 20) throw new Hata(400, "Geçersiz adet.");
     if (x.tasarim != null) {
       const t = tasarimCoz(x.tasarim, K); if (!t) throw new Hata(400, "Bileklik tasarımı okunamadı. Atölyede açıp yeniden ekleyin.");
-      const f = bileklikFiyati(t, K); if (!f.kurus) throw new Hata(409, `Bu bileklikteki bazı parçalar şu an satışta değil: ${f.eksik.map((e) => eksikAdi(e, (s) => TAS[s])).join(", ")}.`);
-      const say = {}; t.taslar.forEach((s, i) => { const k = t.kesimler[i], ad = k === "yuvarlak" ? TAS[s] : `${TAS[s]} (${BICIM[k].ad.toLocaleLowerCase("tr")})`; say[ad] = (say[ad] || 0) + 1; });
-      const detail = [`${t.mm} mm`, `bilek ${String(t.bilek).replace(".", ",")} cm (${{ tam: "tam oturan", rahat: "rahat", bol: "bol" }[t.durus]})`, ...Object.entries(say).map(([ad, n]) => `${n} ${ad}`), ...(t.ara ? [`${t.ara} ${METALLER[t.metal].toLocaleLowerCase("tr")} ara boncuk`] : [])].join(", ");
-      return { kind: "bileklik", ref: x.tasarim, title: "Özel tasarım bileklik", detail, unit: f.kurus, qty };
+      const f = bileklikFiyati(t, K); if (!f.kurus) throw new Hata(409, `Bu bileklikteki bazı parçalar şu an satışta değil ya da yetmiyor: ${f.eksik.map((e) => eksikAdi(e, (s) => TAS[s])).join(", ")}.`);
+      return bileklikKalemi(x.tasarim, t, f.kurus, qty);
     }
     const u = typeof x.slug === "string" && Object.hasOwn(URUN, x.slug) ? URUN[x.slug] : null, f = u && K.urun[x.slug];
     if (!u || !f?.kurus || f.gizli) throw new Hata(409, `${u ? u.name : "Bir ürün"} şu an satışta değil.`);
-    istenen[x.slug] = (istenen[x.slug] || 0) + qty;
-    if (f.stok != null && istenen[x.slug] > f.stok) throw new Hata(409, f.stok ? `${u.name}: stokta ${f.stok} adet var.` : `${u.name} tükendi.`);
-    return { kind: "urun", ref: x.slug, title: u.name, detail: u.size || "", unit: f.kurus, qty };
+    return { kind: "urun", ref: x.slug, title: u.name, detail: u.size || "", unit: f.kurus, qty, parca: { [urunAnahtari(x.slug)]: 1 } };
   });
+  const az = yetmeyenler(kalemler, stok); if (az.length) throw new Hata(409, az.map((e) => (e.var ? `${e.ad}: stokta ${e.var} adet var.` : `${e.ad} tükendi.`)).join(" "));
   const ara = kalemler.reduce((a, k) => a + k.unit * k.qty, 0), kargo = kargoUcreti(ara, K.ayar);
-  return { kalemler, istenen, ara, kargo, toplam: ara + kargo };
+  return { kalemler, ara, kargo, toplam: ara + kargo };
 }
 
 function musteriOku(m, zorunlu) {
-  const al = (k, max) => String(m?.[k] ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max);
+  const al = (k, max) => metin(m?.[k], max);
   const v = { ad: al("ad", 80), tel: al("tel", 24), eposta: al("eposta", 120), il: al("il", 30), ilce: al("ilce", 40), adres: al("adres", 300), not: al("not", 400) };
   if (!zorunlu) return v;
   let t = v.tel.replace(/\D/g, ""); if (t.startsWith("90")) t = t.slice(2); if (t.startsWith("0")) t = t.slice(1);
@@ -96,7 +53,6 @@ function musteriOku(m, zorunlu) {
 }
 
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const no = (id) => `TS-${1000 + id}`;
 
 /** Satıcıya yeni sipariş haberi. Sipariş zaten kayıtlıdır; e-posta gitmezse müşteri etkilenmez, hata loga yazılır. */
 async function haberVer(env, token, kime, m, sepet, kok) {
@@ -108,29 +64,25 @@ async function haberVer(env, token, kime, m, sepet, kok) {
 
 async function siparisVer(req, env, ctx) {
   const g = await govde(req), db = env.DB, onizle = g.onizle === true;
-  if (!onizle && !/^[0-9a-f-]{36}$/.test(g.istek || "")) throw new Hata(400, "Geçersiz istek.");
-  if (!onizle) { // Aynı form iki kez gönderilirse ikinci sipariş açılmaz
+  if (!onizle) {
+    istekOku(g.istek); // Aynı form iki kez gönderilirse ikinci sipariş açılmaz
     const eski = await db.prepare("SELECT token FROM orders WHERE request_id = ?").bind(g.istek).first(); if (eski) return json({ token: eski.token });
   }
-  const { ayar, K } = await yukle(db);
+  const { ayar, K, stok } = await yukle(db);
   if (!K.acik) throw new Hata(409, "Şu an siteden sipariş alamıyoruz. WhatsApp'tan yazabilirsiniz.");
-  const sepet = sepetHesapla(g.sepet, K), m = musteriOku(g.musteri, !onizle), simdi = Date.now(), metin = sozlesme(ayar, m, sepet, simdi);
-  if (onizle) return json({ ara: sepet.ara, kargo: sepet.kargo, toplam: sepet.toplam, sozlesme: metin });
+  const sepet = sepetHesapla(g.sepet, K, stok), m = musteriOku(g.musteri, !onizle), simdi = Date.now(), belge = sozlesme(ayar, m, sepet, simdi);
+  if (onizle) return json({ ara: sepet.ara, kargo: sepet.kargo, toplam: sepet.toplam, sozlesme: belge });
   if (g.onay !== true) throw new Hata(422, "Sözleşmeyi onaylaman gerekiyor.", { alanlar: { onay: "Devam etmek için onayla." } });
   if (g.beklenen !== sepet.toplam) throw new Hata(409, `Fiyatlar güncellendi. Yeni toplam: ${tl(sepet.toplam)}. Kontrol edip yeniden gönder.`, { yenile: true });
   const ip = await ipOzeti(req), son = await db.prepare("SELECT COUNT(*) n FROM orders WHERE ip_hash = ? AND created_at > ?").bind(ip, simdi - 3600000).first();
   if (son.n >= 8) throw new Hata(429, "Kısa sürede çok fazla sipariş verildi. Lütfen WhatsApp'tan yazın.");
   const token = rastgele(), banka = JSON.stringify({ ad: ayar.hesap_ad, iban: ayar.iban, banka: ayar.banka });
+  const o = { token, request_id: g.istek, name: m.ad, phone: m.tel, email: m.eposta, city: m.il, district: m.ilce, address: m.adres, note: m.not, subtotal: sepet.ara, shipping: sepet.kargo, total: sepet.toplam, bank: banka, contract: belge, ip_hash: ip, created_at: simdi, updated_at: simdi, due_at: simdi + ayar.odeme_gun * GUN };
   try {
-    await db.batch([
-      ...Object.entries(sepet.istenen).map(([slug, n]) => db.prepare("UPDATE products SET stock = stock - ? WHERE slug = ? AND stock IS NOT NULL").bind(n, slug)),
-      db.prepare("INSERT INTO orders (token, request_id, name, phone, email, city, district, address, note, subtotal, shipping, total, bank, contract, ip_hash, created_at, updated_at, due_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-        .bind(token, g.istek, m.ad, m.tel, m.eposta, m.il, m.ilce, m.adres, m.not, sepet.ara, sepet.kargo, sepet.toplam, banka, metin, ip, simdi, simdi, simdi + ayar.odeme_gun * GUN),
-      ...sepet.kalemler.map((k) => db.prepare("INSERT INTO order_items (order_id, kind, ref, title, detail, unit, qty) SELECT id, ?, ?, ?, ?, ?, ? FROM orders WHERE token = ?").bind(k.kind, k.ref, k.title, k.detail, k.unit, k.qty, token)),
-    ]);
+    await db.batch(siparisSorgulari(db, o, sepet.kalemler, +ayar.sarf || 0));
   } catch (e) {
     const eski = await db.prepare("SELECT token FROM orders WHERE request_id = ?").bind(g.istek).first(); if (eski) return json({ token: eski.token });
-    if (/CHECK constraint/i.test(String(e))) throw new Hata(409, "Ürünlerden biri az önce tükendi. Sepetini kontrol et.", { yenile: true });
+    if (stokHatasi(e)) throw new Hata(409, "Ürünlerden biri az önce tükendi. Sepetini kontrol et.", { yenile: true });
     throw e;
   }
   if (ayar.bildirim) ctx.waitUntil(haberVer(env, token, ayar.bildirim, m, sepet, new URL(req.url).origin));
@@ -160,7 +112,6 @@ async function giris(req, env) {
   return json({ tamam: true }, 200, { "Set-Cookie": cerezYaz(req, t, OTURUM / 1000) });
 }
 
-const kurusOku = (v, ad) => { if (v === null || v === "") return null; if (!Number.isInteger(v) || v < 1 || v > 100000000) throw new Hata(422, `${ad}: geçerli bir tutar yaz.`); return v; };
 export function ibanGecerli(s) { // TR + 24 hane, mod 97
   if (!/^TR\d{24}$/.test(s)) return false;
   let k = 0; for (const c of s.slice(4) + "2927" + s.slice(2, 4)) k = (k * 10 + +c) % 97; return k === 1;
@@ -172,24 +123,20 @@ async function panel(req, env, yol) {
   if (!oturum) throw new Hata(401, "Giriş yap.");
   if (yol === "cikis" && post) { await db.prepare("DELETE FROM sessions WHERE hash = ?").bind(await sha(t)).run(); return json({ tamam: true }, 200, { "Set-Cookie": cerezYaz(req, "", 0) }); }
   if (yol === "veri" && !post) {
-    const { ayar, K, eksik } = await yukle(db), { results } = await db.prepare("SELECT status, COUNT(*) n, SUM(total) t FROM orders GROUP BY status").all();
-    return json({ ayar, eksik, acik: K.acik, boncuk: K.boncuk, sayilar: results, taslar: Object.keys(BONCUK).map((s) => ({ slug: s, ad: TAS[s] })), urunler: urunler.map((u) => ({ slug: u.slug, ad: u.name, ...(K.urun[u.slug] || { kurus: null, stok: null, gizli: false }) })) });
+    const { ayar, K, eksik, stok } = await yukle(db), { results } = await db.prepare("SELECT status, COUNT(*) n, SUM(total) t FROM orders GROUP BY status").all();
+    return json({ ayar, eksik, acik: K.acik, K, stok, sayilar: results, taslar: Object.keys(BONCUK).map((s) => ({ slug: s, ad: TAS[s] })), urunler: urunler.map((u) => ({ slug: u.slug, ad: u.name, ...(K.urun[u.slug] || { kurus: null, stok: null, gizli: false }) })) });
   }
-  if (yol === "siparisler" && !post) {
-    const u = new URL(req.url), durum = u.searchParams.get("durum"), once = +u.searchParams.get("once") || Number.MAX_SAFE_INTEGER;
-    const kosul = DURUMLAR.includes(durum) ? "AND status = ?2" : "", q = db.prepare(`SELECT id, status, name, city, total, created_at, due_at FROM orders WHERE id < ?1 ${kosul} ORDER BY id DESC LIMIT 50`);
-    const { results } = await (kosul ? q.bind(once, durum) : q.bind(once)).all(); return json({ siparisler: results.map((o) => ({ ...o, no: no(o.id) })) });
-  }
+  const yanit = (await raporYollari(req, env, yol, DURUMLAR)) || (await stokYollari(req, env, yol)); if (yanit) return yanit;
   const eslesme = yol.match(/^siparis\/(\d{1,9})$/);
   if (eslesme) {
     const id = +eslesme[1], o = await db.prepare("SELECT * FROM orders WHERE id = ?").bind(id).first(); if (!o) throw new Hata(404, "Sipariş bulunamadı.");
-    if (!post) { const { results } = await db.prepare("SELECT kind, ref, title, detail, unit, qty FROM order_items WHERE order_id = ? ORDER BY id").bind(id).all(); const { ip_hash, request_id, ...a } = o; return json({ ...a, no: no(id), kalemler: results }); }
+    if (!post) { const { results } = await db.prepare("SELECT kind, ref, title, detail, unit, qty, cost FROM order_items WHERE order_id = ? ORDER BY id").bind(id).all(); const { ip_hash, request_id, ...a } = o; return json({ ...a, no: no(id), kalemler: results }); }
     const g = await govde(req), durum = g.durum ?? o.status, al = (k, eski, max) => (g[k] === undefined ? eski : String(g[k]).trim().slice(0, max));
     if (!DURUMLAR.includes(durum)) throw new Hata(422, "Geçersiz durum.");
     if (o.status === "iptal" && durum !== "iptal") throw new Hata(409, "İptal edilen sipariş yeniden açılamaz.");
-    const guncelle = db.prepare("UPDATE orders SET status = ?, carrier = ?, tracking = ?, admin_note = ?, updated_at = ? WHERE id = ? AND status = ?").bind(durum, al("tasiyici", o.carrier, 40), al("takip", o.tracking, 60), al("not", o.admin_note, 1000), Date.now(), id, o.status);
-    // İptalde stok geri yüklenir; koşul, iki kez iptal edilen siparişin stoğu iki kez artırmasını önler
-    const sonuc = await db.batch(durum === "iptal" && o.status !== "iptal" ? [db.prepare("UPDATE products SET stock = stock + (SELECT SUM(qty) FROM order_items WHERE order_id = ?1 AND kind = 'urun' AND ref = products.slug) WHERE stock IS NOT NULL AND slug IN (SELECT ref FROM order_items WHERE order_id = ?1 AND kind = 'urun') AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status <> 'iptal')").bind(id), guncelle] : [guncelle]);
+    const simdi = Date.now(), odendi = durum === "bekliyor" ? null : durum === "iptal" ? o.paid_at : o.paid_at ?? simdi;
+    const guncelle = db.prepare("UPDATE orders SET status = ?, carrier = ?, tracking = ?, admin_note = ?, paid_at = ?, updated_at = ? WHERE id = ? AND status = ?").bind(durum, al("tasiyici", o.carrier, 40), al("takip", o.tracking, 60), al("not", o.admin_note, 1000), odendi, simdi, id, o.status);
+    const sonuc = await db.batch([...(durum === "iptal" && o.status !== "iptal" ? iadeSorgulari(db, id, o.status, g.stoga !== false, simdi) : []), guncelle]);
     if (!sonuc.at(-1).meta.changes) throw new Hata(409, "Sipariş bu arada değişti. Sayfayı yenile."); return json({ tamam: true });
   }
   if (yol === "boncuk" && post) { // Tablo tek sorguda yazılır: taş × çap yüzlerce hücre, D1 sorgu sayısını sınırlar
@@ -208,8 +155,7 @@ async function panel(req, env, yol) {
     const g = await govde(req, 60000), is = [];
     for (const u of Array.isArray(g.urunler) ? g.urunler : []) {
       if (!Object.hasOwn(URUN, u?.slug)) throw new Hata(422, "Bilinmeyen ürün."); const k = kurusOku(u.kurus, URUN[u.slug].name);
-      if (u.stok !== null && (!Number.isInteger(u.stok) || u.stok < 0 || u.stok > 99999)) throw new Hata(422, `${URUN[u.slug].name}: stok tam sayı olmalı.`);
-      is.push(db.prepare("INSERT INTO products (slug, kurus, stock, hidden) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (slug) DO UPDATE SET kurus = ?2, stock = ?3, hidden = ?4").bind(u.slug, k, u.stok, u.gizli ? 1 : 0));
+      is.push(db.prepare("INSERT INTO products (slug, kurus, hidden) VALUES (?1, ?2, ?3) ON CONFLICT (slug) DO UPDATE SET kurus = ?2, hidden = ?3").bind(u.slug, k, u.gizli ? 1 : 0));
     }
     if (is.length) await db.batch(is); return json({ tamam: true });
   }
