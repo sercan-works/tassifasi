@@ -12,7 +12,7 @@ test("Eski ürünler göçle gelir; ana sayfa, koleksiyon, rehber ve ürün sayf
   for (const s of [ana, kol, reh, tek, set]) { assert.equal(s.durum, 200); assert.match(s.tur, /text\/html/); assert.match(s.metin, /site\.css\?v=deneme/); assert.doesNotMatch(s.metin, /undefined|\[object|NaN/); assert.equal(s.basliklar.get("X-Frame-Options"), "SAMEORIGIN"); }
   assert.equal(kol.metin.match(/data-product /g).length, 29); assert.match(ana.metin, /Öne çıkan/); assert.match(set.metin, /Setteki taşlar/); assert.match(tek.metin, /Fiyat sorunuz/); assert.match(reh.metin, /Bu taştan ürünler \(/);
   const yon = await al("/koleksiyon?kategori=setler"); assert.equal(yon.durum, 301); assert.equal(yon.basliklar.get("Location"), "https://x.test/koleksiyon/?kategori=setler");
-  assert.equal((await al("/urun/yok/")).durum, 404); assert.equal((await al("/hakkimizda/")).metin, "statik"); assert.equal((await al("/", { method: "HEAD" })).metin, "");
+  assert.equal((await al("/urun/yok/")).durum, 404); assert.match((await al("/hakkimizda/")).metin, /<title>statik<.*kategori=ham-taslar">Ham Taşlar<.*kategori=setler">Setler &amp; Hediyeler</); assert.equal((await al("/", { method: "HEAD" })).metin, "");
   // Her ürünün çizimi açılıyor
   for (const u of [...kol.metin.matchAll(/src="(\/cizim\/[^"]+)"/g)].map((m) => m[1])) { const c = await al(u); assert.equal(c.durum, 200, u); assert.match(c.tur, /svg/); assert.doesNotMatch(c.metin, /undefined|NaN/); }
 });
@@ -66,6 +66,30 @@ test("Gizlenen ve silinen ürün siteden kalkar; stoğu olan silinmez, eski kay�
 
 test("Veritabanı yanıt vermezse ana sayfa yine açılır; oturumsuz ürün işlemi yapılamaz", secenek, async () => {
   const { al, env, db } = await kur(); const kotu = { ...env.DB, prepare: () => { throw new Error("deneme: D1 kapalı"); } }, DB = env.DB, hata = console.error; console.error = () => {};
-  try { env.DB = kotu; assert.equal((await al("/")).durum, 200); assert.equal((await al("/koleksiyon/")).durum, 503); } finally { env.DB = DB; console.error = hata; }
-  db.exec("DELETE FROM sessions"); for (const y of ["urun", "urun-sil", "urunler", "foto"]) assert.equal((await al(`/api/panel/${y}`, { method: "POST", headers: { Origin: "https://x.test", "Content-Type": "application/json" }, body: "{}" })).durum, 401, y);
+  try { env.DB = kotu; assert.equal((await al("/")).durum, 200); assert.equal((await al("/koleksiyon/")).durum, 503); assert.match((await al("/iletisim/")).metin, /Tüm koleksiyon/); } finally { env.DB = DB; console.error = hata; }
+  db.exec("DELETE FROM sessions"); for (const y of ["urun", "urun-sil", "urunler", "foto", "kategori", "kategori-sil", "kategori-sira"]) assert.equal((await al(`/api/panel/${y}`, { method: "POST", headers: { Origin: "https://x.test", "Content-Type": "application/json" }, body: "{}" })).durum, 401, y);
+});
+
+test("Kategori: eklenir, ürünü olunca sitede görünür, adı ve sırası değişir", secenek, async () => {
+  const { p, al, cagir } = await kur(), K = { ad: "Şifalı Küpeler", aciklama: "Küçük <taşlar>.", cizim: "kalp" }, adlar = (m) => [...m.matchAll(/class="chip" type="button" data-cat="([^"]+)"/g)].map((x) => x[1]);
+  const { slug } = await p("kategori", K); assert.equal(slug, "sifali-kupeler"); assert.deepEqual((await p("veri")).kategoriler.at(-1), { slug, ad: K.ad, aciklama: K.aciklama, cizim: "kalp" });
+  for (const y of ["/", "/koleksiyon/", "/iletisim/"]) assert.doesNotMatch((await al(y)).metin, /Küpeler/, y); // boş kategori görünmez
+  const u = await p("urun", { ...URUN, kategori: slug });
+  for (const y of ["/", "/koleksiyon/", "/tas-rehberi/", `/urun/${u.slug}/`, "/iletisim/", "/odeme/"]) assert.match((await al(y)).metin, /kategori=sifali-kupeler">Şifalı Küpeler<\/a>/, y);
+  const ana = (await al("/")).metin; assert.match(ana, /Küçük &lt;taşlar&gt;\./); assert.match(ana, /<span class="cat__count">1 ürün<\/span>\s*<span class="cat__title">Şifalı Küpeler/); assert.match((await al(`/urun/${u.slug}/`)).metin, /"category":"Şifalı Küpeler"/);
+  // Yeni ad adresi değiştirmez; sıra her yerde değişir
+  await p("kategori", { ...K, slug, ad: "Küpeler & Halhallar" }); const once = adlar((await al("/koleksiyon/")).metin); assert.equal(once.at(-1), slug); assert.equal(once.length, 7);
+  const yeni = [slug, ...once.slice(0, -1)]; await p("kategori-sira", { slugler: yeni }); assert.deepEqual(adlar((await al("/koleksiyon/")).metin), yeni); assert.match((await al("/iletisim/")).metin, /<ul data-kategoriler><li><a href="\/koleksiyon\/\?kategori=sifali-kupeler">Küpeler &amp; Halhallar<\/a><\/li><li><a [^>]+>Ham Taşlar/);
+  // Bütün ürünleri gizlenen kategori siteden kalkar
+  await p("urunler", { urunler: [{ slug: u.slug, kurus: null, gizli: true }] }); assert.doesNotMatch((await al("/")).metin + (await al("/iletisim/")).metin, /Küpeler/);
+  for (const [g, d, h] of [[{ ad: " " }, 422, /adını/], [{ cizim: "x" }, 422, /Çizim/], [{ ad: "KOLYELER" }, 409, /zaten var/], [{ slug: "yok", ad: "Yeni" }, 404, /bulunamadı/]]) { const r = await cagir("panel/kategori", { ...K, ...g }); assert.equal(r.durum, d, JSON.stringify(g)); assert.match(r.hata, h); }
+});
+
+test("Kategori silme: boşsa silinir, doluysa ürünleri başka kategoriye taşınır", secenek, async () => {
+  const { p, al, cagir, db } = await kur(), n = (k) => db.prepare("SELECT COUNT(*) n FROM products WHERE category = ? AND deleted_at IS NULL").get(k).n;
+  const { slug } = await p("kategori", { ad: "Boş", cizim: "ham" }); await p("kategori-sil", { slug }); assert.equal((await cagir("panel/kategori-sil", { slug })).durum, 404);
+  for (const hedef of [undefined, "yok", "setler"]) { const r = await cagir("panel/kategori-sil", { slug: "setler", hedef }); assert.equal(r.durum, 409, hedef); assert.match(r.hata, /ürün var/); } assert.equal(n("setler"), 4);
+  await p("kategori-sil", { slug: "setler", hedef: "kolyeler" }); assert.equal(n("setler"), 0); assert.equal(n("kolyeler"), 7); assert.equal((await al("/urun/cakra-seti/")).durum, 200);
+  assert.ok(!(await p("veri")).kategoriler.some((k) => k.slug === "setler")); await p("urun-sil", { slug: "cakra-seti" }); assert.match((await al("/")).metin, /href="\/koleksiyon\/">Taş setleri/);
+  assert.equal((await cagir("panel/urun", { ...URUN, kategori: "setler" })).durum, 422);
 });

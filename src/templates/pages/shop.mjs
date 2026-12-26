@@ -14,7 +14,6 @@ function select(name, label, options) {
 }
 
 export function collectionPage(ctx) {
-  const counts = Object.fromEntries(ctx.tax.categories.map((c) => [c.slug, ctx.products.filter((p) => p.category === c.slug).length]));
   const content = html`<section class="page-hero page-hero--center">
   <div class="container">
     <p class="eyebrow">${icon("spark")}Koleksiyon</p>
@@ -27,7 +26,7 @@ export function collectionPage(ctx) {
     <div class="shop__bar">
       <div class="chips" role="group" aria-label="Kategori" data-cats>
         <button class="chip is-active" type="button" data-cat="" aria-pressed="true">Tümü <span>${ctx.products.length}</span></button>
-        ${ctx.tax.categories.map((c) => html`<button class="chip" type="button" data-cat="${c.slug}" aria-pressed="false">${c.name} <span>${counts[c.slug]}</span></button>`)}
+        ${ctx.categories.map((c) => html`<button class="chip" type="button" data-cat="${c.slug}" aria-pressed="false">${c.name} <span>${c.products.length}</span></button>`)}
       </div>
       <div class="shop__tools">
         <label class="search">${icon("search")}<span class="sr-only">Ara</span><input type="search" placeholder="Taş ya da ürün ara…" data-filter="q" autocomplete="off"></label>

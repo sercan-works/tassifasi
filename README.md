@@ -23,7 +23,7 @@ src/
   data/
     site.json        İletişim: WhatsApp, Instagram, şehir, site adresi
     stones.json      Taş rehberi (anlamı, çakra, burç, niyet, bakım, illüstrasyon renkleri)
-    taxonomy.json    Kategoriler (ve kapak çizimleri), niyetler, çakralar, burçlar
+    taxonomy.json    Niyetler, çakralar, burçlar
     calc.json        Burç/sayı/niyet eşleşmeleri, rehberdeki taşların atölye ayarları
     atolye-taslari.json  Yalnız atölyede kullanılan taşlar (rehber sayfası yok)
   templates/         Sayfa şablonları (JS şablon dizgeleri); hem derleyici hem Worker kullanır
@@ -45,7 +45,13 @@ wrangler.jsonc       Worker ayarları (hangi yolların Worker'a gittiği, D1, R2
 - Ürünün adresi (`/urun/…/`) ilk addan türer ve ad değişse de aynı kalır. Silinen ürünün adresi yeniden kullanılmaz.
 - Çakra, niyet, burç ve bakım bilgisi seçilen taştan gelir (`stones.json`, `atolye-taslari.json`). Birden çok taş seçilen ürün set sayılır.
 - Fotoğrafı olmayan ürün, seçilen çizimle görünür. Fiyatı boş ürün “Fiyat sorunuz” yazar.
-- Yeni kategori eklemek panelden yapılmaz: `src/data/taxonomy.json`.
+
+**Kategoriler:** Panel → Kategoriler. Eklenir, adı ve kısa açıklaması değişir, oklarla sıralanır. Ürün formundaki “Yeni kategori” de aynı pencereyi açar.
+
+- İçinde sitede görünen ürün olmayan kategori sitede çıkmaz.
+- Kategorinin bağlantısı (`/koleksiyon/?kategori=…`) ilk addan türer, ad değişse de aynı kalır.
+- Dolu kategori silinirken ürünleri seçilen başka bir kategoriye taşınır.
+- Ana sayfadaki kapak, kategorideki öne çıkan fotoğraflı üründür; fotoğraf yoksa bir ürünün çizimidir.
 
 **Telefon, Instagram, adres:** `src/data/site.json`.
 
@@ -72,10 +78,10 @@ Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derl
 
 ## Mağaza
 
-- Sabit sayfalar `dist/`ten gelir. Ana sayfa, `/koleksiyon/`, `/urun/*`, `/tas-rehberi/`, site haritası ve `/data/products.json` her istekte `worker/sayfa.js` içinde, aynı şablonlarla üretilir. `/api/*` `worker/index.js`'ten gelir.
+- Sabit sayfalar `dist/`ten gelir. Ana sayfa, `/koleksiyon/`, `/urun/*`, `/tas-rehberi/`, site haritası ve `/data/products.json` her istekte `worker/sayfa.js` içinde, aynı şablonlarla üretilir. Öteki sabit sayfaların alt menüsündeki kategorileri de Worker yazar. `/api/*` `worker/index.js`'ten gelir.
 - Veriler D1 veritabanında (`migrations/`), tutarlar kuruştur. Ürün fotoğrafları R2'de (`tassifasi-urunler`): tarayıcı her fotoğrafı iki boy JPEG'e çevirip yükler (`b/` ürün sayfası, `k/` kart), site `/foto/…` adresinden sunar.
-- **Panel:** `/panel/`. Genel bakış, kâr raporu, siparişler, kargo, müşteriler, stok, mal alımı, ürün ve boncuk fiyatları, ayarlar.
-  Arayüz `src/assets/js/panel.js` ve `src/assets/js/panel/`, stil `src/assets/css/panel.css`, sunucu `worker/` (`index.js` yollar ve siparişler, `stok.js` stok ve alım, `urun.js` ürün ve fotoğraf, `rapor.js` listeler ve raporlar).
+- **Panel:** `/panel/`. Genel bakış, kâr raporu, siparişler, kargo, müşteriler, stok, mal alımı, ürünler, kategoriler, boncuk fiyatları, ayarlar.
+  Arayüz `src/assets/js/panel.js` ve `src/assets/js/panel/`, stil `src/assets/css/panel.css`, sunucu `worker/` (`index.js` yollar ve siparişler, `stok.js` stok ve alım, `urun.js` ürün, fotoğraf ve kategori, `rapor.js` listeler ve raporlar).
 - **Satış anahtarı:** Panel → Ayarlar → “Siteden satış açık”. Kapalıyken site WhatsApp listesiyle çalışır. IBAN, satıcı bilgileri ve kargo ücreti dolmadan açılmaz.
 - Bileklik fiyatı `src/assets/js/fiyat.js` içindedir; tarayıcı ve sunucu aynı kodu kullanır, kesin tutarı sunucu hesaplar.
 - Boncuk fiyatı yuvarlak kesim içindir; öteki kesimler Ayarlar → “Kesim farkları (%)” ile hesaplanır. Farkı boş kesim satışa kapalıdır.

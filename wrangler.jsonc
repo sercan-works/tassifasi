@@ -9,7 +9,9 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/", "/koleksiyon*", "/tas-rehberi*", "/urun/*", "/foto/*", "/cizim/*", "/data/products.json", "/sitemap.xml"],
+    "run_worker_first": ["/api/*", "/", "/koleksiyon*", "/tas-rehberi*", "/urun/*", "/foto/*", "/cizim/*", "/data/products.json", "/sitemap.xml",
+      // Dosyadan sunulur, alt menüsündeki kategorileri Worker yazar
+      "/tas-haritam/", "/hakkimizda/", "/iletisim/", "/bilgilendirme/", "/odeme/", "/siparis/"],
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
   },

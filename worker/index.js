@@ -125,8 +125,8 @@ async function panel(req, env, yol, ctx) {
   if (!oturum) throw new Hata(401, "Giriş yap.");
   if (yol === "cikis" && post) { await db.prepare("DELETE FROM sessions WHERE hash = ?").bind(await sha(t)).run(); return json({ tamam: true }, 200, { "Set-Cookie": cerezYaz(req, "", 0) }); }
   if (yol === "veri" && !post) {
-    const { ayar, K, U, eksik, stok } = await yukle(db), { results } = await db.prepare("SELECT status, COUNT(*) n, SUM(total) t FROM orders GROUP BY status").all();
-    return json({ ayar, eksik, acik: K.acik, K, stok, sayilar: results, taslar: Object.keys(BONCUK).map((s) => ({ slug: s, ad: TAS[s] })), kategoriler,
+    const [{ ayar, K, U, eksik, stok }, { results }, kat] = await Promise.all([yukle(db), db.prepare("SELECT status, COUNT(*) n, SUM(total) t FROM orders GROUP BY status").all(), kategoriler(db)]);
+    return json({ ayar, eksik, acik: K.acik, K, stok, sayilar: results, taslar: Object.keys(BONCUK).map((s) => ({ slug: s, ad: TAS[s] })), kategoriler: kat,
       urunler: Object.values(U).map((u) => ({ slug: u.slug, ad: u.name, kategori: u.category, taslar: JSON.parse(u.stones), cizim: u.art, boyut: u.size, etiket: u.badge, aciklama: u.note, oneCikan: !!u.featured, fotolar: JSON.parse(u.photos), ...K.urun[u.slug] })) });
   }
   const yanit = (await raporYollari(req, env, yol, DURUMLAR)) || (await stokYollari(req, env, yol)) || (await urunYollari(req, env, yol, ctx)); if (yanit) return yanit;

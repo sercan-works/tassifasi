@@ -357,6 +357,7 @@
 
     var params = new URLSearchParams(location.search);
     Object.keys(state).forEach(function (k) { state[k] = params.get(k) || ""; });
+    if (!chips.some(function (c) { return c.dataset.cat === state.kategori; })) state.kategori = ""; // silinmiş kategorinin eski bağlantısı
 
     function syncControls() {
       chips.forEach(function (c) {

@@ -11,7 +11,8 @@ function d1(db) {
 }
 /* R2'nin kullandığımız yüzü */
 const r2 = () => { const m = new Map(); return { m, async put(k, v, o) { m.set(k, { v, o }); }, async get(k) { return m.has(k) ? { body: m.get(k).v } : null; }, async delete(l) { for (const k of [l].flat()) m.delete(k); } }; };
-const ASSETS = { async fetch(r) { return new URL(r.url).pathname === "/data/surum.json" ? Response.json({ surum: "deneme" }) : new Response("statik", { status: 404 }); } };
+const STATIK = '<title>statik</title><ul data-kategoriler><li><a href="/koleksiyon/">Tüm koleksiyon</a></li></ul>';
+const ASSETS = { async fetch(r) { const y = new URL(r.url).pathname; return y === "/data/surum.json" ? Response.json({ surum: "deneme" }) : ["/hakkimizda/", "/iletisim/", "/odeme/"].includes(y) ? new Response(STATIK) : new Response("yok", { status: 404 }); } };
 export async function kur() {
   const db = new sqlite.DatabaseSync(":memory:"), klasor = new URL("../migrations/", import.meta.url); for (const f of readdirSync(klasor).sort()) db.exec(readFileSync(new URL(f, klasor), "utf8"));
   db.prepare("INSERT INTO settings VALUES ('panel_hash', ?)").run(createHash("sha256").update("gizli").digest("hex"));

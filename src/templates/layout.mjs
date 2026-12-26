@@ -73,6 +73,9 @@ function drawer() {
 </aside>`;
 }
 
+/** Alt menüdeki kategoriler. Statik sayfalarda boş derlenir, Worker sunarken doldurur (worker/sayfa.js). */
+export const kategoriListesi = (l) => html`<ul data-kategoriler>${l.length ? l.map((c) => html`<li><a href="/koleksiyon/?kategori=${c.slug}">${c.name}</a></li>`) : html`<li><a href="/koleksiyon/">Tüm koleksiyon</a></li>`}</ul>`;
+
 function footer(ctx) {
   const year = new Date().getFullYear();
   return html`<footer class="site-footer">
@@ -84,7 +87,7 @@ function footer(ctx) {
       </div>
       <div>
         <h3 class="site-footer__title">Koleksiyon</h3>
-        <ul>${ctx.tax.categories.map((c) => html`<li><a href="/koleksiyon/?kategori=${c.slug}">${c.name}</a></li>`)}</ul>
+        ${kategoriListesi(ctx.categories)}
       </div>
       <div>
         <h3 class="site-footer__title">Keşfet</h3>

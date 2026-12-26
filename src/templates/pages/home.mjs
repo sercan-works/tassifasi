@@ -1,6 +1,6 @@
 import { html, emph, raw } from "../../lib/html.mjs";
 import { emblemSVG } from "../../lib/emblem.mjs";
-import { icon, productCard, sectionHead, artUrl, cizimUrl, stoneArtUrl, waHref, igHref } from "../parts.mjs";
+import { icon, productCard, sectionHead, artUrl, stoneArtUrl, waHref, igHref } from "../parts.mjs";
 import { layout } from "../layout.mjs";
 import { BICIMLER } from "../../assets/js/bicim.js";
 
@@ -62,18 +62,25 @@ function marquee(ctx) {
   return html`<div class="marquee" aria-hidden="true"><div class="marquee__track" data-marquee>${row}${row}</div></div>`;
 }
 
+/** Kategorinin kapağı: fotoğraflı ürünün fotoğrafı (önce öne çıkanlar). Fotoğraf yoksa kategoriye yakışan ve taşı önceki kapaklarda geçmeyen ürünün çizimi. */
+function kapak(c, gecen) {
+  const puan = (p) => (p.featured ? 1 : 0) + (p.images.length ? 8 : (p.art === c.art ? 4 : 0) + (gecen.has(p.stones[0]) ? 0 : 2));
+  const p = c.products.reduce((a, b) => (puan(b) > puan(a) ? b : a)); gecen.add(p.stones[0]); return p;
+}
+
 function categories(ctx) {
+  if (!ctx.categories.length) return "";
+  const gecen = new Set();
   return html`<section class="section" id="koleksiyon">
   <div class="container">
     ${sectionHead({ eyebrow: "Koleksiyon", title: emph("Her niyete bir *taş*"), link: { href: "/koleksiyon/", label: "Tüm koleksiyon" } })}
     <div class="cat-grid" data-stagger>
-      ${ctx.tax.categories.map((c) => {
-        // Kapak: kategoride fotoğraflı ürün varsa onun fotoğrafı (önce öne çıkanlar), yoksa çizim
-        const list = ctx.products.filter((p) => p.category === c.slug), photos = list.filter((p) => p.images.length), cover = photos.find((p) => p.featured) || photos[0];
-        return html`<a class="cat" href="/koleksiyon/?kategori=${c.slug}" style="--tint:${ctx.beadInfo[c.cover.stones[0]].palette.light}">
-          <span class="cat__media${cover ? " has-photo" : ""}"><img src="${cover ? cover.thumbs[0] : cizimUrl({ ...c.cover, art: c.art })}" alt="" width="240" height="240" loading="lazy"></span>
+      ${ctx.categories.map((c) => {
+        const p = kapak(c, gecen);
+        return html`<a class="cat" href="/koleksiyon/?kategori=${c.slug}" style="--tint:${ctx.beadInfo[p.stones[0]].palette.light}">
+          <span class="cat__media${p.images.length ? " has-photo" : ""}"><img src="${artUrl(p)}" alt="" width="240" height="240" loading="lazy"></span>
           <span class="cat__body">
-            ${list.length ? html`<span class="cat__count">${list.length} ürün</span>` : ""}
+            <span class="cat__count">${c.products.length} ürün</span>
             <span class="cat__title">${c.name}</span>
             <span class="cat__line">${c.line}</span>
           </span>
@@ -156,7 +163,7 @@ function chakras(ctx) {
   </div>
   <div class="container chakras__foot">
     <div class="chakras__progress" aria-hidden="true"><span data-chakras-progress></span></div>
-    ${ctx.productBySlug["cakra-seti"] ? html`<a class="link-arrow link-arrow--light" href="/urun/cakra-seti/">7 Çakra Taş Seti ${icon("arrow")}</a>` : html`<a class="link-arrow link-arrow--light" href="/koleksiyon/?kategori=setler">Taş setleri ${icon("arrow")}</a>`}
+    ${ctx.productBySlug["cakra-seti"] ? html`<a class="link-arrow link-arrow--light" href="/urun/cakra-seti/">7 Çakra Taş Seti ${icon("arrow")}</a>` : html`<a class="link-arrow link-arrow--light" href="/koleksiyon/${ctx.catBySlug.setler ? "?kategori=setler" : ""}">Taş setleri ${icon("arrow")}</a>`}
   </div>
   </div>
 </section>`;

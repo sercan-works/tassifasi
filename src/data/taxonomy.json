@@ -1,12 +1,4 @@
 {
-  "categories": [
-    { "slug": "ham-taslar", "name": "Ham Taşlar", "line": "Doğanın elinden çıktığı gibi, işlenmemiş kristaller ve kümeler.", "art": "ham", "cover": { "slug": "ametist-ham-kume", "stones": ["ametist"] } },
-    { "slug": "yuvarlanmis-taslar", "name": "Yuvarlanmış Taşlar", "line": "Cebinizde, yastığınızın altında taşıyabileceğiniz pürüzsüz taşlar.", "art": "yuvarlanmis", "cover": { "slug": "pembe-kuvars-yuvarlanmis", "stones": ["pembe-kuvars"] } },
-    { "slug": "bileklikler", "name": "Bileklikler", "line": "Doğal taş boncuklarla, her gün yanınızda.", "art": "bileklik", "cover": { "slug": "kaplan-gozu-bileklik", "stones": ["kaplan-gozu"] } },
-    { "slug": "kolyeler", "name": "Kolyeler", "line": "Kalbe yakın taşınan tek taş kolyeler.", "art": "kolye", "cover": { "slug": "labradorit-kolye", "stones": ["labradorit"] } },
-    { "slug": "kule-ve-kureler", "name": "Kule & Küreler", "line": "Meditasyon köşenize ve çalışma masanıza.", "art": "kule", "cover": { "slug": "seffaf-kuvars-kule", "stones": ["seffaf-kuvars"] } },
-    { "slug": "setler", "name": "Setler & Hediyeler", "line": "Bir niyet etrafında bir araya gelmiş taşlar.", "art": "set", "cover": { "slug": "cakra-seti", "stones": ["kirmizi-jasp", "karneol", "sitrin", "aventurin", "akuamarin", "lapis-lazuli", "ametist"] } }
-  ],
   "intentions": [
     { "slug": "huzur", "name": "Huzur & Denge", "line": "Zihni yatıştırmak, günün telaşından bir adım geri çekilmek için." },
     { "slug": "ask", "name": "Aşk & Şefkat", "line": "Kendine ve sevdiklerine yumuşak bir kalple yaklaşmak için." },

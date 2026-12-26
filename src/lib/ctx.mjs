@@ -21,15 +21,18 @@ export function kurCtx({ site, tax: t, stones, extra, calc, cities }, version) {
   const guideBeads = stones.filter((s) => beads[s.slug]).map((s) => bead(s, beads[s.slug]));
   return {
     site, tax, stones, calc, cities, version,
-    stoneBySlug: by(stones), catBySlug: by(tax.categories), chakraBySlug: by(tax.chakras), intentionBySlug: by(tax.intentions), zodiacBySlug: by(tax.zodiac),
+    categories: [], stoneBySlug: by(stones), chakraBySlug: by(tax.chakras), intentionBySlug: by(tax.intentions), zodiacBySlug: by(tax.zodiac),
     guideBeads, beadStones: [...guideBeads, ...extra.map((s) => bead(s, s))], beadInfo: by([...stones, ...extra]),
     // Ana sayfa ve Taş Haritam yalnız rehberdeki taşları kullanır; atölyeye hepsi gider
     data3d: { stones: by(guideBeads), calc: rules, signs: Object.fromEntries(tax.zodiac.map((z) => [z.slug, z.name])) },
   };
 }
 
-/** Ürünler panelden gelir (D1); yalnız Worker'ın ürettiği sayfalarda vardır. */
-export const urunlerle = (ctx, products) => ({ ...ctx, products, productBySlug: by(products) });
+/** Ürünler ve kategoriler panelden gelir (D1); yalnız Worker'ın ürettiği sayfalarda vardır. Ürünü olmayan kategori sitede görünmez. */
+export function urunlerle(ctx, products, kategoriler) {
+  const categories = kategoriler.map((c) => ({ ...c, products: products.filter((p) => p.category === c.slug) })).filter((c) => c.products.length);
+  return { ...ctx, products, categories, productBySlug: by(products), catBySlug: by(categories) };
+}
 
 /* Fotoğrafı olmayan ürünün çizimi (lib/art.mjs) */
 export const CIZIMLER = { ham: "Ham taş", yuvarlanmis: "Yuvarlanmış taş", bileklik: "Bileklik", kolye: "Kolye", kule: "Kule", kure: "Küre", kalp: "Kalp", cubuk: "Çubuk", set: "Set" };

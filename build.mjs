@@ -24,7 +24,7 @@ async function build() {
   // Şablonlar her derlemede taze yüklensin (izleme modunda önbelleği atlamak için sorgu ekleriz).
   const bust = `?t=${t0}`;
   const load = (p) => import(pathToFileURL(join(SRC, p)).href + bust);
-  const [{ renderArt }, { kurCtx, CIZIMLER, GUVENLIK }, content, studio, store] = await Promise.all([
+  const [{ renderArt }, { kurCtx, GUVENLIK }, content, studio, store] = await Promise.all([
     load("lib/art.mjs"),
     load("lib/ctx.mjs"),
     load("templates/pages/content.mjs"),
@@ -36,9 +36,8 @@ async function build() {
   const extra = readJSON("atolye-taslari.json"); // yalnız atölyede olan boncuk taşları (rehberde sayfası yok)
   const ctx = kurCtx({ site, tax, stones, extra, calc, cities: readJSON("cities.json") });
 
-  // Veri tutarlılığı: bilinmeyen taş/kategori/çakra varsa derlemeyi durdur.
+  // Veri tutarlılığı: bilinmeyen taş/niyet/çakra varsa derlemeyi durdur.
   const problems = [];
-  for (const c of tax.categories) if (!CIZIMLER[c.art] || !c.cover?.stones.every((s) => ctx.beadInfo[s])) problems.push(`${c.slug}: kapak çizimi ya da taşı yok`);
   for (const s of stones) {
     for (const c of s.chakras) if (!ctx.chakraBySlug[c]) problems.push(`${s.slug}: çakra yok → ${c}`);
     for (const z of s.zodiac) if (!ctx.zodiacBySlug[z]) problems.push(`${s.slug}: burç yok → ${z}`);
@@ -59,7 +58,7 @@ async function build() {
   cpSync(join(SRC, "assets"), join(OUT, "assets"), { recursive: true });
 
   const hash = createHash("sha1");
-  for (const f of ["css/site.css", "css/3d.css", "css/magaza.css", "css/panel.css", "js/fiyat.js", "js/maliyet.js", "js/odeme.js", "js/siparis.js", "js/panel.js", "js/panel/ortak.js", "js/panel/grafik.js", "js/panel/ozet.js", "js/panel/satis.js", "js/panel/stok.js", "js/panel/katalog.js", "js/panel/urun.js", "js/site.js", "js/motion.js", "js/calc.js", "js/bicim.js", "js/atolye.js", "js/harita.js", "js/3d/stones.js", "js/3d/bicim-geo.js", "js/3d/bracelet.js", "js/3d/hero.js"]) hash.update(readFileSync(join(SRC, "assets", f)));
+  for (const f of ["css/site.css", "css/3d.css", "css/magaza.css", "css/panel.css", "js/fiyat.js", "js/maliyet.js", "js/odeme.js", "js/siparis.js", "js/panel.js", "js/panel/ortak.js", "js/panel/grafik.js", "js/panel/ozet.js", "js/panel/satis.js", "js/panel/stok.js", "js/panel/katalog.js", "js/panel/urun.js", "js/panel/kategori.js", "js/site.js", "js/motion.js", "js/calc.js", "js/bicim.js", "js/atolye.js", "js/harita.js", "js/3d/stones.js", "js/3d/bicim-geo.js", "js/3d/bracelet.js", "js/3d/hero.js"]) hash.update(readFileSync(join(SRC, "assets", f)));
   ctx.version = hash.digest("hex").slice(0, 8);
 
   // Taş çizimleri (ürünlerinki Worker'da, /cizim/)

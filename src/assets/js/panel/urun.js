@@ -3,14 +3,15 @@ import { D, api, el, ikon, git, form, kart, tablo, dugme, baglanti, secim, alan,
 import { urunAnahtari, birimMaliyet, varsayilanEsik, marj } from "../maliyet.js";
 import { fiyatAraci, yenile } from "./katalog.js";
 import { duzelt } from "./stok.js";
+import { CIZIM, kategoriPenceresi, kategoriSecenekleri } from "./kategori.js";
 
-const CIZIM = { ham: "Ham taş", yuvarlanmis: "Yuvarlanmış taş", bileklik: "Bileklik", kolye: "Kolye", kule: "Kule", kure: "Küre", kalp: "Kalp", cubuk: "Çubuk", set: "Set" }, EN_COK = 8;
+const EN_COK = 8;
 const cizimAdresi = (cizim, taslar, slug) => `/cizim/${cizim}/${taslar.join("+")}/${slug || "yeni"}.svg`, fotoAdresi = (k) => `/foto/k/${k}.jpg`;
 const kategoriAdi = (slug) => D.V.kategoriler.find((k) => k.slug === slug)?.ad || "", tasAdi = (slug) => D.V.taslar.find((t) => t.slug === slug)?.ad || slug;
 const stokYazisi = (s) => (s ? el("b", { className: s.qty ? (s.qty <= s.threshold ? "az" : "") : "yok", textContent: s.qty ? adet(s.qty) : "Tükendi" }) : el("span", { className: "soluk", textContent: "sayılmıyor" }));
 
-export function urunler() {
-  let q = "", kategori = "";
+export function urunler(kategori = "") {
+  let q = "";
   const r = D.V.urunler.map((u) => {
     const key = urunAnahtari(u.slug), s = D.V.stok[key], m = birimMaliyet(s), f = tutar("", u.kurus, `${u.ad} fiyatı`), g = el("input", { type: "checkbox", checked: !u.gizli, attrs: { "aria-label": `${u.ad} sitede görünsün` } }), k = el("td", { className: "sag" }), goster = () => { const v = sessiz(() => oku(f)); k.textContent = v && m != null ? yuzde(marj(v, m)) : "–"; };
     f.addEventListener("input", goster); goster();
@@ -19,11 +20,12 @@ export function urunler() {
   });
   const suz = () => r.forEach(({ u, tr }) => { tr.hidden = !(!kategori || u.kategori === kategori) || !`${u.ad} ${u.taslar.map(tasAdi).join(" ")}`.toLocaleLowerCase("tr").includes(q); });
   const degisen = () => r.map(({ u, f, g }) => ({ slug: u.slug, kurus: oku(f), gizli: !g.checked, u })).filter((x) => x.kurus !== x.u.kurus || x.gizli !== x.u.gizli).map(({ u, ...x }) => x);
+  suz();
   return {
     baslik: "Ürünler", eylem: baglanti("Ürün ekle", "urun-yeni", { ikon: "arti" }),
     icerik: [el("form", form(() => api("urunler", { urunler: degisen() }), yenile),
       kart({ baslik: `${adet(r.length)} ürün`, alt: "Fotoğraf ve bilgiler için ürüne tıkla. Fiyatı boş ürün sitede “Fiyat sorunuz” görünür.", eylem: fiyatAraci(() => r.map((x) => [x.f, x.m])), duz: true },
-        el("div", { className: "suzgec suzgec--ic" }, secim({ "": "Tüm kategoriler", ...Object.fromEntries(D.V.kategoriler.map((k) => [k.slug, k.ad])) }, "", { onchange: (e) => { kategori = e.target.value; suz(); }, attrs: { "aria-label": "Kategori" } }), arama("Ürün ya da taş ara", (v) => { q = v.toLocaleLowerCase("tr"); suz(); })),
+        el("div", { className: "suzgec suzgec--ic" }, secim({ "": "Tüm kategoriler", ...kategoriSecenekleri() }, kategori, { onchange: (e) => { kategori = e.target.value; suz(); }, attrs: { "aria-label": "Kategori" } }), arama("Ürün ya da taş ara", (v) => { q = v.toLocaleLowerCase("tr"); suz(); })),
         tablo(["Ürün", { ad: "Maliyet", sag: true }, "Satış fiyatı (₺)", { ad: "Marj", sag: true }, { ad: "Stok", sag: true }, "Sitede"], r.map((x) => x.tr), "Henüz ürün yok.")), kaydetCubugu())],
   };
 }
@@ -46,7 +48,7 @@ export function urunFormu(slug) {
   let kayitli = slug || null, bekleyen = Promise.resolve(), cizimElle = !!u;
   const fotolar = (u?.fotolar || []).map((k) => ({ kimlik: k, src: fotoAdresi(k) })), taslar = [...(u?.taslar || [])], key = u && urunAnahtari(u.slug), s = u && D.V.stok[key], m = birimMaliyet(s);
   const g = {
-    ad: el("input", { value: u?.ad || "", maxLength: 80, autocomplete: "off", placeholder: "Ametist Kolye" }), kategori: secim({ "": "Kategori seç", ...Object.fromEntries(D.V.kategoriler.map((k) => [k.slug, k.ad])) }, u?.kategori || ""),
+    ad: el("input", { value: u?.ad || "", maxLength: 80, autocomplete: "off", placeholder: "Ametist Kolye" }), kategori: secim({ "": "Kategori seç", ...kategoriSecenekleri() }, u?.kategori || ""),
     boyut: el("input", { value: u?.boyut || "", maxLength: 60, autocomplete: "off", placeholder: "Yaklaşık 4 cm" }), etiket: el("input", { value: u?.etiket || "", maxLength: 24, autocomplete: "off", placeholder: "Yeni", attrs: { list: "etiketler" } }),
     aciklama: el("textarea", { value: u?.aciklama || "", rows: 4, maxLength: 1000 }), cizim: secim(CIZIM, u?.cizim || "yuvarlanmis"), fiyat: tutar("", u?.kurus), sitede: el("input", { type: "checkbox", checked: !u?.gizli }), oneCikan: el("input", { type: "checkbox", checked: !!u?.oneCikan }),
     adet: el("input", { inputMode: "numeric", autocomplete: "off" }), maliyet: tutar("", null),
@@ -70,6 +72,9 @@ export function urunFormu(slug) {
   }
   g.cizim.addEventListener("change", () => { cizimElle = true; fotoCiz(); });
   g.kategori.addEventListener("change", () => { if (!cizimElle) g.cizim.value = D.V.kategoriler.find((k) => k.slug === g.kategori.value)?.cizim || g.cizim.value; fotoCiz(); });
+
+  const kategoriAlani = alan("Kategori", g.kategori); // Yeni kategori formdan çıkmadan eklenir, yazılanlar durur
+  kategoriAlani.append(dugme("Yeni kategori", () => kategoriPenceresi(null, (yeni) => { g.kategori.append(el("option", { value: yeni, textContent: kategoriAdi(yeni) })); g.kategori.value = yeni; D.kirli = true; g.kategori.dispatchEvent(new Event("change")); g.kategori.focus(); }), { tur: "pbtn--duz pbtn--kucuk", ikon: "arti" }));
 
   /* Taşlar: ilki ana taş */
   const tasListe = el("div", { className: "secili" }), tasSec = secim({ "": "Taş ekle", ...Object.fromEntries([...D.V.taslar].sort((a, b) => a.ad.localeCompare(b.ad, "tr")).map((t) => [t.slug, t.ad])) }, "", { onchange: () => { if (tasSec.value && !taslar.includes(tasSec.value)) taslar.push(tasSec.value); tasSec.value = ""; tasCiz(); } });
@@ -103,7 +108,7 @@ export function urunFormu(slug) {
     icerik: [el("datalist", { id: "etiketler" }, ["Yeni", "Çok sevilen", "Hediyelik", "Tek parça"].map((v) => el("option", { value: v }))), el("form", form(kaydet, () => git(`urun/${kayitli}`)), el("div", { className: "iki" },
       el("div", { className: "ust-uste" },
         kart({ baslik: "Fotoğraflar", alt: "İlk fotoğraf kapaktır. Site fotoğrafları kare gösterir; ürün ortada olsun." }, izgara, cizimAlani),
-        kart({ baslik: "Ürün bilgisi" }, el("div", { className: "alanlar" }, alan("Ürün adı", g.ad, { genis: true }), alan("Kategori", g.kategori), alan("Boyut", g.boyut),
+        kart({ baslik: "Ürün bilgisi" }, el("div", { className: "alanlar" }, alan("Ürün adı", g.ad, { genis: true }), kategoriAlani, alan("Boyut", g.boyut),
           el("div", { className: "alan alan--genis" }, el("label", { htmlFor: (tasSec.id = "urun-tas"), textContent: "Taşlar" }), tasListe, tasSec, el("small", { textContent: "İlk taş ana taştır. Sayfadaki çakra, niyet, burç ve bakım bilgisi taştan gelir; birden çok taş seçersen ürün set olarak görünür." })),
           alan("Açıklama", g.aciklama, { genis: true }), alan("Etiket", g.etiket, { yardim: "Fotoğrafın köşesinde yazar, isteğe bağlı." })))),
       el("div", { className: "ust-uste" },
