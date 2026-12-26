@@ -20,6 +20,16 @@ const write = (rel, content) => {
   writeFileSync(file, String(content));
 };
 
+/** Atölyedeki renk süzgeci: taşın ana renginden bulunur, veride "renk" varsa o geçerlidir. */
+function tone(hex, given) {
+  if (given) return given;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m;
+  const s = d / (1 - Math.abs(2 * l - 1) || 1), h = !d ? 0 : M === r ? (((g - b) / d) * 60 + 360) % 360 : M === g ? (b - r) / d * 60 + 120 : (r - g) / d * 60 + 240;
+  if (l > .84 || (l > .74 && s < .3)) return "beyaz"; if (l < .17 || s < .1) return "siyah";
+  if (h < 12 || h >= 345) return l > .6 ? "pembe" : "kirmizi"; if (h < 40) return l < .5 && s < .62 ? "kahve" : "turuncu"; if (h < 66) return l < .45 && s < .4 ? "kahve" : "sari";
+  if (h < 172) return "yesil"; if (h < 245) return "mavi"; if (h < 292) return "mor"; return "pembe";
+}
+
 async function build() {
   const t0 = Date.now();
   // Şablonlar her derlemede taze yüklensin (izleme modunda önbelleği atlamak için sorgu ekleriz).
@@ -39,6 +49,7 @@ async function build() {
   // Burç simgeleri telefonlarda emoji olarak çizilmesin: metin sunumu seçicisi (U+FE0E).
   for (const z of tax.zodiac) z.symbol += "︎";
   const stones = readJSON("stones.json");
+  const extra = readJSON("atolye-taslari.json"); // yalnız atölyede olan boncuk taşları (rehberde ve ürünlerde yok)
   const calc = readJSON("calc.json"), cities = readJSON("cities.json");
   const products = readJSON("products.json").map((p, i) => ({ ...p, _order: i }));
 
@@ -52,8 +63,12 @@ async function build() {
   // 3B sayfalara giden veri: boncuk olarak kullanılabilen taşlar ve hesap kuralları
   const { beads, _not, ...rules } = calc;
   ctx.calc = calc; ctx.cities = cities;
-  ctx.beadStones = stones.filter((s) => beads[s.slug]).map((s) => ({ slug: s.slug, name: s.name, line: s.line, palette: s.palette, ...beads[s.slug] }));
-  ctx.data3d = { stones: by(ctx.beadStones), calc: rules, signs: Object.fromEntries(tax.zodiac.map((z) => [z.slug, z.name])) };
+  const bead = (s, b) => ({ renk: tone(s.palette.base, b.renk), slug: s.slug, name: s.name, line: s.line, palette: s.palette, palettes: s.palettes, code: b.code, kind: b.kind, density: b.density, soft: b.soft, look: b.look });
+  ctx.guideBeads = stones.filter((s) => beads[s.slug]).map((s) => bead(s, beads[s.slug]));
+  ctx.beadStones = [...ctx.guideBeads, ...extra.map((s) => bead(s, s))];
+  ctx.beadInfo = by([...stones, ...extra]);
+  // Ana sayfa ve Taş Haritam yalnız rehberdeki taşları kullanır; atölyeye hepsi gider
+  ctx.data3d = { stones: by(ctx.guideBeads), calc: rules, signs: Object.fromEntries(tax.zodiac.map((z) => [z.slug, z.name])) };
 
   // Veri tutarlılığı: bilinmeyen taş/kategori/çakra varsa derlemeyi durdur.
   const problems = [];
@@ -68,7 +83,12 @@ async function build() {
   }
   const used = [calc.zodiac, calc.numbers, calc.chakras].flatMap((o) => Object.values(o).flatMap((x) => x.stones)).concat(calc.weekdays.flatMap((w) => w.stones), calc.months.map((m) => m.stone), ...Object.values(calc.intentions));
   for (const s of new Set(used)) if (!calc.beads[s] || !ctx.stoneBySlug[s]) problems.push(`calc.json: boncuk olarak tanımsız taş → ${s}`);
-  if (new Set(Object.values(calc.beads).map((b) => b.code)).size !== Object.keys(calc.beads).length) problems.push("calc.json: boncuk kodları benzersiz olmalı");
+  for (const s of extra) {
+    if (ctx.stoneBySlug[s.slug]) problems.push(`atolye-taslari.json: ${s.slug} rehberde zaten var`);
+    for (const c of s.chakras) if (!ctx.chakraBySlug[c]) problems.push(`${s.slug}: çakra yok → ${c}`);
+    if (!/^[a-z0-9]{2}$/.test(s.code)) problems.push(`${s.slug}: boncuk kodu iki küçük harf/rakam olmalı`);
+  }
+  if (new Set(ctx.beadStones.map((b) => b.code)).size !== ctx.beadStones.length) problems.push("Boncuk kodları benzersiz olmalı (calc.json, atolye-taslari.json)");
   if (problems.length) throw new Error("Veri hatası:\n  " + problems.join("\n  "));
 
   rmSync(OUT, { recursive: true, force: true });
@@ -76,7 +96,7 @@ async function build() {
   cpSync(join(SRC, "assets"), join(OUT, "assets"), { recursive: true });
 
   const hash = createHash("sha1");
-  for (const f of ["css/site.css", "css/3d.css", "css/magaza.css", "js/fiyat.js", "js/odeme.js", "js/siparis.js", "js/panel.js", "js/site.js", "js/motion.js", "js/calc.js", "js/atolye.js", "js/harita.js", "js/3d/stones.js", "js/3d/bracelet.js", "js/3d/hero.js"]) hash.update(readFileSync(join(SRC, "assets", f)));
+  for (const f of ["css/site.css", "css/3d.css", "css/magaza.css", "js/fiyat.js", "js/odeme.js", "js/siparis.js", "js/panel.js", "js/site.js", "js/motion.js", "js/calc.js", "js/bicim.js", "js/atolye.js", "js/harita.js", "js/3d/stones.js", "js/3d/bicim-geo.js", "js/3d/bracelet.js", "js/3d/hero.js"]) hash.update(readFileSync(join(SRC, "assets", f)));
   ctx.version = hash.digest("hex").slice(0, 8);
 
   // İllüstrasyonlar

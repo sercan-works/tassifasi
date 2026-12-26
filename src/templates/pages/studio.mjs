@@ -2,6 +2,7 @@ import { html, raw } from "../../lib/html.mjs";
 import { icon } from "../parts.mjs";
 import { layout } from "../layout.mjs";
 import { readFileSync } from "node:fs";
+import { BICIMLER, GRUPLAR } from "../../assets/js/bicim.js";
 
 const CAKRA = JSON.parse(readFileSync(new URL("../../data/cakra.json", import.meta.url), "utf8"));
 
@@ -14,6 +15,14 @@ const DISCLAIMER = "Eşleşmeler astroloji, numeroloji ve taş geleneğine dayan
 
 /* ───────────── Bileklik Atölyesi ───────────── */
 const step = (n, title, sub) => html`<li data-step="${n}"><b>${n}</b><span>${title}<small>${sub}</small></span></li>`;
+
+/* Kesim seçici: yatay şerit; "Tüm kesimler" ile gruplu tam liste */
+const cutPicker = html`<div class="cuts" data-cuts>
+        <div class="cuts__head"><p><strong data-cut-name></strong> <span data-cut-size></span></p>
+          <button type="button" class="link-btn" data-cut-all hidden>Hepsine uygula</button><button type="button" class="link-btn" data-cuts-toggle aria-expanded="false">${BICIMLER.length} kesim</button></div>
+        <div class="cuts__list" role="radiogroup" aria-label="Taşın kesimi" data-cut-list>${Object.entries(GRUPLAR).map(([g, ad]) => html`<b>${ad}</b>${BICIMLER.filter((b) => b.grup === g).map((b) => html`<label><input type="radio" name="kesim" value="${b.slug}"${b.slug === "yuvarlak" ? raw(" checked") : ""}><span><i class="bead" data-cut-thumb="${b.slug}"></i>${b.ad}</span></label>`)}`)}</div>
+      </div>`;
+const TONES = [["beyaz", "Beyaz ve krem", "#F3EDE2"], ["siyah", "Siyah ve gri", "#26262B"], ["kahve", "Kahverengi", "#8A5A34"], ["kirmizi", "Kırmızı", "#A62E2A"], ["turuncu", "Turuncu", "#DC7A3E"], ["sari", "Sarı", "#E2B746"], ["yesil", "Yeşil", "#4E9A66"], ["mavi", "Mavi", "#4279B8"], ["mor", "Mor", "#8A62B6"], ["pembe", "Pembe", "#E59AAA"]];
 
 /* Çakra rehberi: kısa test, yedi çakranın anlamı ve dengeleme önerileri */
 function guide(ctx) {
@@ -42,7 +51,7 @@ function guide(ctx) {
 }
 
 export function studioPage(ctx) {
-  const card = (s) => html`<li class="pick" data-stone="${s.slug}">
+  const card = (s) => html`<li class="pick" data-stone="${s.slug}" data-renk="${s.renk}">
       <button type="button" class="pick__pick" data-stone-pick="${s.slug}" aria-pressed="false"><span class="bead" data-thumb="${s.slug}" style="--b:${s.palette.base};--d:${s.palette.dark};--l:${s.palette.light}"></span><strong>${s.name}</strong><small data-stone-price hidden></small></button>
       <button type="button" class="pick__info" data-info="${s.slug}" aria-label="${s.name} hakkında bilgi" title="Bilgi">i</button></li>`;
   const content = html`<section class="studio" data-studio>
@@ -61,7 +70,6 @@ export function studioPage(ctx) {
         ${seg("durus", "Bilekte duruş", [["tam", "Tam oturan"], ["rahat", "Rahat"], ["bol", "Bol"]], "rahat")}
         ${seg("ara", "Metal ara boncuk", [[0, "Yok"], [2, "2"], [4, "4"], [6, "6"]], 0)}
         <div data-metal hidden>${seg("metal", "Metal rengi", [["bakir", "Bakır"], ["altin", "Altın"], ["gumus", "Gümüş"]], "bakir")}</div>
-        ${seg("yuzey", "Taş yüzeyi", [["duz", "Pürüzsüz"], ["kesme", "Kesme"]], "duz")}
       </details>
     </section>
 
@@ -78,8 +86,10 @@ export function studioPage(ctx) {
         <p data-why></p>
       </div>
       <div class="stones__label" data-label hidden><p data-label-text></p><button type="button" class="link-btn" data-cakra-open>Çakra rehberi</button></div>
+      ${cutPicker}
+      <div class="tones" role="group" aria-label="Renge göre süz" data-tones>${TONES.map(([k, ad, c]) => html`<button type="button" data-tone="${k}" aria-pressed="false" aria-label="${ad}" title="${ad}"><i style="--c:${c}"></i></button>`)}</div>
       <ul class="stones__grid" data-palette>${ctx.beadStones.map(card)}</ul>
-      <p class="stones__none" data-none hidden>Bu adla bir taşımız yok.</p>
+      <p class="stones__none" data-none hidden>Bu aramaya uyan taş yok. Aramayı ya da renk süzgecini temizle.</p>
     </section>
   </form>
 
@@ -128,12 +138,12 @@ export function studioPage(ctx) {
   <span class="bead" data-info-bead></span><h2 class="display" id="bilgi-t" data-info-name></h2><p data-info-text></p><p class="info__care" data-info-care></p>
   <button type="button" class="btn btn--lg btn--block" data-info-pick>Bu taşı ekle</button></dialog>
 ${guide(ctx)}
-<script type="application/json" id="ts-cakra">${raw(JSON.stringify(Object.fromEntries(ctx.tax.chakras.map((c) => [c.slug, { name: c.name, stones: [...new Set([...ctx.calc.chakras[c.slug].stones, ...ctx.beadStones.filter((s) => ctx.stoneBySlug[s.slug].chakras.includes(c.slug)).map((s) => s.slug)])] }]))))}</script>
-<script type="application/json" id="ts-info">${raw(JSON.stringify(Object.fromEntries(ctx.beadStones.map((s) => [s.slug, { text: ctx.stoneBySlug[s.slug].text, care: ctx.stoneBySlug[s.slug].care }]))).replace(/</g, "\\u003c"))}</script>`;
+<script type="application/json" id="ts-cakra">${raw(JSON.stringify(Object.fromEntries(ctx.tax.chakras.map((c) => [c.slug, { name: c.name, stones: [...new Set([...ctx.calc.chakras[c.slug].stones, ...ctx.beadStones.filter((s) => ctx.beadInfo[s.slug].chakras.includes(c.slug)).map((s) => s.slug)])] }]))))}</script>
+<script type="application/json" id="ts-info">${raw(JSON.stringify(Object.fromEntries(ctx.beadStones.map((s) => [s.slug, { text: ctx.beadInfo[s.slug].text, care: ctx.beadInfo[s.slug].care }]))).replace(/</g, "\\u003c"))}</script>`;
   return layout(ctx, {
-    title: "Bileklik Atölyesi", path: "/atolye/", bodyClass: "is-studio", modules: ["atolye.js"], content,
+    title: "Bileklik Atölyesi", path: "/atolye/", bodyClass: "is-studio", modules: ["atolye.js"], content, data3d: { ...ctx.data3d, stones: Object.fromEntries(ctx.beadStones.map(({ renk, line, ...s }) => [s.slug, s])) },
     steps: html`<ol class="stepper" aria-label="Adımlar">${step(1, "Ölçünü seç", "Bilek ve taş boyu")}${step(2, "Taşlarını diz", "Dokun ya da sürükle")}${step(3, "Listeye ekle", "Sana özel hazırlanır")}</ol>`,
-    description: "Bilek ölçünü ve taş boyunu seç, doğal taşlarını tek tek diz. Bilekliğini üç boyutlu gör, fiyatını anında öğren.",
+    description: "Bilek ölçünü ve taş boyunu seç, doğal taşlarını istediğin kesimde tek tek diz. Bilekliğini üç boyutlu gör, fiyatını anında öğren.",
   });
 }
 

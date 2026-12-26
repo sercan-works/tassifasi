@@ -20,7 +20,7 @@
 
 /* ───────── Boncuk (3B görsel gelene dek CSS küre) ───────── */
 .bead { display: inline-block; flex: none; width: 34px; aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; background: radial-gradient(circle at 33% 26%, #fff 0 5%, transparent 16%), radial-gradient(circle at 62% 80%, var(--l) 0, transparent 42%), radial-gradient(circle at 40% 35%, var(--b) 0 35%, var(--d) 100%); }
-.bead.has-img { background: center / 122% no-repeat; }
+.bead.has-img { background: center / 100% no-repeat; border-radius: 0; }
 
 /* ───────── Ana sayfa sahnesi ───────── */
 .hero3d { --p: 0; position: relative; height: 250svh; margin-top: calc(var(--header-h) * -1); background: var(--deep); color: var(--moonlit); }
@@ -114,6 +114,35 @@
 .advice p { grid-column: 1 / -1; font-size: 13.5px; line-height: 1.4; color: var(--text-soft); }
 .advice select { width: 100%; height: 40px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--paper); font-size: 14px; }
 .advice .btn { padding: 6px 20px; }
+/* Kesim seçici */
+.cuts { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.cuts__head { display: flex; align-items: center; gap: 12px; min-height: 32px; font-size: 14px; }
+.cuts__head p { flex: 1; min-width: 0; line-height: 1.3; color: var(--text-soft); }
+.cuts__head span { white-space: nowrap; }
+.cuts__head strong { color: var(--text); font-weight: 600; }
+.cuts__head .link-btn { flex: none; min-height: 32px; font-size: 13.5px; font-weight: 600; color: var(--copper-2); }
+.cuts__list { position: relative; display: flex; gap: 2px; margin-inline: -16px; padding: 2px 16px 8px; overflow-x: auto; scrollbar-width: thin; }
+.cuts__list b { display: none; }
+.cuts__list label { position: relative; flex: 0 0 78px; cursor: pointer; }
+.cuts__list input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cuts__list span { display: grid; justify-items: center; align-content: start; gap: 4px; height: 100%; padding: 6px 2px 7px; border: 1px solid transparent; border-radius: 14px; font-size: 12.5px; font-weight: 500; line-height: 1.15; text-align: center; transition: background .2s, border-color .2s; }
+.cuts__list .bead { width: 40px; }
+.cuts__list label:hover span { background: var(--linen); }
+.cuts__list input:checked + span { background: var(--mint); border-color: var(--forest); }
+.cuts__list input:focus-visible + span { outline: 2px solid var(--jade); outline-offset: 1px; }
+.cuts__list input:disabled + span { opacity: .4; text-decoration: line-through; }
+.is-cuts .cuts { flex: 1; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.is-cuts .cuts__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); align-content: start; gap: 6px; overflow: hidden auto; }
+.is-cuts .cuts__list b { display: block; grid-column: 1 / -1; padding: 10px 0 0; font-size: 14px; font-weight: 600; }
+.is-cuts .cuts__list b:first-child { padding-top: 0; }
+.is-cuts .cuts__list .bead { width: 54px; }
+.is-cuts .cuts__list span { font-size: 13px; }
+.is-cuts :is(.tones, .stones__grid, .stones__none, .stones__label, .advice) { display: none; }
+.tones { flex: none; display: flex; justify-content: space-between; margin-block: -4px -2px; }
+.tones button { display: grid; place-items: center; flex: 0 1 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.tones i { width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(60, 38, 16, .22); transition: transform .2s; }
+.tones button:hover i { transform: scale(1.15); }
+.tones button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--forest); }
 .stones__grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); align-content: start; gap: 6px; min-height: 0; padding: 2px 16px 16px; overflow-y: auto; scrollbar-width: thin; }
 .stones__label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; font-weight: 500; line-height: 1.4; }
 .stones__label .link-btn { flex: none; min-height: 32px; color: var(--copper-2); font-weight: 600; }
@@ -167,8 +196,8 @@
 .tiles dt { font-size: 13px; color: var(--muted); }
 .tiles dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 .lines li { display: flex; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid var(--line); font-size: 15px; }
-.lines li > span { flex: 1; line-height: 1.25; }
-.lines small { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.lines li > span { flex: 1; min-width: 0; line-height: 1.25; }
+.lines small { color: var(--muted); font-size: 14px; }
 .lines b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .lines .bead { width: 28px; }
 .lines button { min-height: 40px; padding: 4px 0 4px 6px; border: 0; background: none; font-size: 13.5px; color: var(--copper-2); text-decoration: underline; text-underline-offset: 3px; }

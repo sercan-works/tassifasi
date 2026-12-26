@@ -1,4 +1,5 @@
 // Taş Şifası — hesap motoru. Saf fonksiyonlar: tarayıcıda ve Node testlerinde aynı kod çalışır, ağa istek atmaz.
+import { BICIM } from "./bicim.js";
 
 const RAD = Math.PI / 180;
 const norm = (d) => ((d % 360) + 360) % 360;
@@ -134,35 +135,84 @@ export function recipe(input, calc, take = 4) {
 
 export const FITS = { tam: 0, rahat: 5, bol: 15 };   // bilek ölçüsüne eklenen iç çevre payı (mm)
 export const SPACER_MM = 3;
+export const EN_AZ = 6, EN_COK = 220;                // bir bileklikteki boncuk sayısı sınırı
 
-/** Yan yana dizilen parçaların merkezlerinden geçen çemberin yarıçapı (mm): Σ 2·asin(w/2R) = 2π. */
-export function ringRadius(widths) {
-  const total = widths.reduce((a, b) => a + b, 0);
-  let lo = Math.max(...widths) / 2, hi = total;
+/** Bir parçanın halka merkezinden gördüğü yarım açı. w: ip boyunca uzunluk, u: komşuya değen köşenin içeri payı (0: küre gibi). */
+export const halfAngle = (p, R) => (p.u ? Math.atan(p.w / 2 / Math.max(.01, R - p.u)) : Math.asin(Math.min(1, p.w / 2 / R)));
+
+/** Σ adet·2·yarımaçı(R + ic) = 2π denkleminin R çözümü. gruplar: [{ w, u, ic, n }] */
+function solveRing(gruplar) {
+  let lo = 0, hi = gruplar.reduce((a, g) => a + g.w * g.n, 0) || 1;
   for (let i = 0; i < 50; i++) {
-    const R = (lo + hi) / 2;
-    const a = widths.reduce((s, w) => s + 2 * Math.asin(Math.min(1, w / (2 * R))), 0);
+    const R = (lo + hi) / 2; let a = 0;
+    for (const g of gruplar) a += 2 * g.n * halfAngle(g, R + (g.ic || 0));
     if (a > 2 * Math.PI) lo = R; else hi = R;
   }
   return (lo + hi) / 2;
 }
+/** Yan yana dizilen parçaların merkezlerinden geçen çemberin yarıçapı (mm). parts: uzunluk ya da { w, u }. */
+export const ringRadius = (parts) => solveRing(parts.map((p) => (typeof p === "number" ? { w: p, u: 0, n: 1 } : { ...p, ic: 0, n: 1 })));
 
-const widthsFor = (n, mm, spacers) => [...Array(n).fill(mm), ...Array(spacers).fill(SPACER_MM)];
-export const innerCircumference = (n, mm, spacers = 0) => 2 * Math.PI * (ringRadius(widthsFor(n, mm, spacers)) - mm / 2);
+/** Kesimin masada yatan halkadaki parçası (3B sahne için). */
+export const tablePart = (sekil, mm) => { const b = BICIM[sekil] || BICIM.yuvarlak; return { w: b.en * mm, u: (b.uc * mm) / 2 }; };
 
-/** Bilek (mm) ve boncuk (mm) için hedef iç çevreye en yakın boncuk sayısı; bileği sıkan sonuç elenir. */
-export function beadCount({ wrist, mm, fit = "rahat", spacers = 0 }) {
-  const target = wrist + FITS[fit];
-  let best = null;
-  for (let n = 6; n < 120; n++) {
-    const inner = innerCircumference(n, mm, spacers), diff = Math.abs(inner - target);
+/** Takılı bilekliğin iç çevresi (mm): her taş kendi kalınlığıyla tene oturur. say: Map(kesim → adet). */
+export function innerOf(say, mm, spacers = 0) {
+  const g = []; let ic = 0;
+  for (const [k, n] of say) if (n) { const b = BICIM[k] || BICIM.yuvarlak; ic = Math.max(ic, b.ic); g.push({ w: b.en * mm, u: ((b.ucm ?? b.uc) * mm) / 2, ic: (b.ic * mm) / 2, n }); }
+  if (spacers) g.push({ w: SPACER_MM, u: 0, ic: (ic * mm) / 2, n: spacers });
+  return 2 * Math.PI * solveRing(g);
+}
+const tally = (sekiller) => { const m = new Map(); for (const s of sekiller) m.set(s, (m.get(s) || 0) + 1); return m; };
+
+/**
+ * Bilek (mm) ve boncuk (mm) için hedef iç çevreye en yakın boncuk sayısı; bileği sıkan sonuç elenir.
+ * sekil: tek kesim ya da sıradaki kesimi veren i => kesim.
+ */
+export function beadCount({ wrist, mm, fit = "rahat", spacers = 0, sekil = "yuvarlak" }) {
+  const target = wrist + FITS[fit], say = new Map(); let best = null;
+  for (let n = 1; n <= EN_COK; n++) {
+    const s = typeof sekil === "function" ? sekil(n - 1) : sekil; say.set(s, (say.get(s) || 0) + 1);
+    if (n < EN_AZ) continue;
+    const inner = innerOf(say, mm, spacers), diff = Math.abs(inner - target);
     if (inner < wrist - 1) continue;
     if (!best || diff < best.diff) best = { n, inner, diff }; else break;
   }
   return best;
 }
 
-export const beadWeight = (mm, density) => (Math.PI / 6) * (mm / 10) ** 3 * density;
+/** Karışık kesimli bileklik ölçüye oturuyor mu? Pay, en uzun taş kadardır (en az 4 mm). fark > 0: bol. */
+export function fitOf(sekiller, { wrist, mm, fit = "rahat", spacers = 0 }) {
+  const target = wrist + FITS[fit], inner = innerOf(tally(sekiller), mm, spacers), fark = inner - target;
+  const pay = Math.max(4, 1.05 * mm * Math.max(...sekiller.map((s) => (BICIM[s] || BICIM.yuvarlak).en)));
+  return { inner, target, fark, tamam: sekiller.length >= EN_AZ && sekiller.length <= EN_COK && inner >= wrist - 1 && Math.abs(fark) <= pay };
+}
+
+/**
+ * Boş yuvaları (null) kalan boşluğa göre çoğaltır ya da azaltır; dolu yuvalara dokunmaz.
+ * o: beadCount ölçüleri + bos (boş yuvanın kesimi) + yer (hiç boş yuva yoksa yenileri hangi taştan sonra açılsın).
+ */
+export function fitSlots(slots, o) {
+  const dolu = slots.filter(Boolean), say = tally(dolu.map((b) => b.shape)), target = o.wrist + FITS[o.fit], eski = slots.length - dolu.length; let k = 0, best = Infinity;
+  // Dolu ve ölçüye oturan bileklikte yuva açılmaz; yalnız bir taş (yer) kısaldıysa ve yerine yenisi sığacaksa açılır
+  if (!eski && dolu.length >= EN_AZ) { const f = fitOf(dolu.map((b) => b.shape), o); if (f.tamam && (o.yer == null || -f.fark < .8 * BICIM[o.bos].en * o.mm)) return slots; }
+  const ilk = say.get(o.bos) || 0;
+  for (let i = 0; dolu.length + i <= EN_COK; i++) {
+    if (dolu.length + i < EN_AZ) continue; say.set(o.bos, ilk + i);
+    const inner = innerOf(say, o.mm, o.spacers), diff = Math.abs(inner - target); if (inner < o.wrist - 1) { k = i; continue; }
+    if (diff < best) { best = diff; k = i; } else break;
+  }
+  if (k === eski) return slots;
+  if (!eski) { const a = [...slots]; a.splice((o.yer ?? a.length - 1) + 1, 0, ...Array(k).fill(null)); return a; }
+  // Her boşluk, eski payıyla orantılı yuva alır
+  const ara = []; slots.forEach((b, i) => { if (b) return; if (i && !slots[i - 1]) ara.at(-1).n++; else ara.push({ i, n: 1 }); });
+  ara.forEach((g) => { g.x = (g.n * k) / eski; g.k = Math.floor(g.x); });
+  let kalan = k - ara.reduce((a, g) => a + g.k, 0); [...ara].sort((a, b) => b.x - b.k - (a.x - a.k)).forEach((g) => { if (kalan-- > 0) g.k++; });
+  const yeni = []; for (let i = 0; i < slots.length; i++) { if (slots[i]) { yeni.push(slots[i]); continue; } const g = ara.find((r) => r.i === i); if (g) yeni.push(...Array(g.k).fill(null)); }
+  return yeni;
+}
+
+export const beadWeight = (mm, density, sekil = "yuvarlak") => (Math.PI / 6) * (mm / 10) ** 3 * density * (sekil === "yuvarlak" ? 1 : BICIM[sekil].v);
 
 /* ───────── Dizilim ───────── */
 

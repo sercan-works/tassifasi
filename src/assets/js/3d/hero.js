@@ -118,7 +118,7 @@ function start() {
   const order = ["ametist", "pembe-kuvars", "ay-tasi", "akuamarin", "lapis-lazuli", "labradorit", "florit", "ametist", "seffaf-kuvars", "amazonit", "aventurin", "malahit", "yesim", "sitrin", "kaplan-gozu", "karneol", "kirmizi-jasp", "hematit", "obsidyen", "kaplan-gozu", "sitrin", "karneol", "pembe-kuvars", "seffaf-kuvars"].filter((s) => data.stones[s]);
   const N = order.length, br = .315, ringR = br / Math.sin(Math.PI / N), rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
   const beads = order.map((slug, i) => {
-    const m = new T.Mesh(beadGeometry(false), stoneMaterial(data.stones[slug], { seed: rnd(i, 1), glow: 1.15 })); world.add(m);
+    const m = new T.Mesh(beadGeometry(), stoneMaterial(data.stones[slug], { seed: rnd(i, 1), glow: 1.15 })); world.add(m);
     return { m, a0: (i / N) * Math.PI * 2, r: 2.95 + rnd(i, 2) * .6, y: (rnd(i, 3) - .5) * 1.5, k: .5 + rnd(i, 4) * .5, sp: .8 + rnd(i, 5) * .5, ax: new T.Vector3(rnd(i, 6) - .5, rnd(i, 7) - .5, rnd(i, 8) - .5).normalize(), order: rnd(i, 9) };
   });
   const cord = new T.Mesh(new T.TorusGeometry(ringR, .025, 8, 160), new T.MeshStandardMaterial({ color: "#B87A4C", roughness: .6 })); cord.rotation.x = Math.PI / 2; world.add(cord);

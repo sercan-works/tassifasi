@@ -13,6 +13,7 @@ ziyaretçi ürünleri “Sipariş listem”e ekler, liste tek dokunuşla hazır 
 ```bash
 npm run dev     # derler, http://localhost:4321 adresinde açar, değişiklikleri izler
 npm run build   # yalnızca dist/ klasörünü üretir
+npm test        # hesaplar, kesim ölçüleri ve JS sözdizimi
 ```
 
 ## Klasörler
@@ -24,6 +25,8 @@ src/
     products.json    Ürünler (ad, taş, kategori, fiyat, boyut, rozet, stok, açıklama)
     stones.json      Taş rehberi (anlamı, çakra, burç, niyet, bakım, illüstrasyon renkleri)
     taxonomy.json    Kategoriler, niyetler, çakralar, burçlar
+    calc.json        Burç/sayı/niyet eşleşmeleri, rehberdeki taşların atölye ayarları
+    atolye-taslari.json  Yalnız atölyede kullanılan taşlar (rehber sayfası yok)
   templates/         Sayfa şablonları (JS şablon dizgeleri)
   lib/art.mjs        Ürün illüstrasyonu üreteci (gerçek fotoğraf yokken kullanılır)
   lib/emblem.mjs     Ana sayfadaki animasyonlu amblem
@@ -64,7 +67,9 @@ Fotoğraf varsa illüstrasyonun yerine geçer, “görsel temsilidir” notu kal
 - **`/atolye/`** Bileklik Atölyesi, **`/tas-haritam/`** kişisel taş tarifi, ana sayfa girişi: three.js 0.188 (`src/assets/vendor/three`, tek dosyaya küçültülmüş).
 - Bütün hesaplar tarayıcıda yapılır (`src/assets/js/calc.js`); doğum bilgisi hiçbir yere gönderilmez. `npm test` ile sınanır.
 - **Hangi burca, sayıya, niyete hangi taş?** Hepsi `src/data/calc.json` içinde; ilk sıradaki taş ana taştır. `weights` puan ağırlıkları, `beads` atölyede kullanılabilen taşlardır (`code` paylaşılan bağlantılarda geçer, değiştirmeyin).
-- Taş dokuları `src/assets/js/3d/stones.js` içindeki gölgelendiriciyle üretilir; renkler `stones.json` paletinden gelir.
+- Taş dokuları `src/assets/js/3d/stones.js` içindeki gölgelendiriciyle üretilir; renkler `stones.json` ve `atolye-taslari.json` paletlerinden gelir.
+- **Kesimler:** 25 kesimin adı, ölçüsü ve bağlantı kodu `src/assets/js/bicim.js` tablosunda, 3B geometrisi `src/assets/js/3d/bicim-geo.js` içindedir. Kaç boncuk sığdığı bu tablodan hesaplanır; ikisi uyuşmazsa `npm test` hata verir. `kod` paylaşılan bağlantılarda geçer, değiştirmeyin.
+- **Atölyeye taş eklemek:** `atolye-taslari.json` içine bir kayıt. `code` iki harfli ve benzersiz olmalı; `kind` doku türü, `palette` renkler, `density` ağırlık içindir. Panelde fiyat satırı kendiliğinden açılır.
 
 ## Yayın
 
@@ -84,6 +89,7 @@ Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derl
 - **Panel:** `/panel/`. Siparişler, taş × çap boncuk fiyatları, ürün fiyatı ve stoğu, IBAN, satıcı, kargo ve işçilik ayarları.
 - **Satış anahtarı:** Panel → Ayarlar → “Siteden satış açık”. Kapalıyken site WhatsApp listesiyle çalışır. IBAN, satıcı bilgileri ve kargo ücreti dolmadan açılmaz.
 - Bileklik fiyatı `src/assets/js/fiyat.js` içindedir; tarayıcı ve sunucu aynı kodu kullanır, kesin tutarı sunucu hesaplar.
+- Boncuk fiyatı yuvarlak kesim içindir; öteki kesimler Ayarlar → “Kesim farkları (%)” ile hesaplanır. Farkı boş kesim satışa kapalıdır.
 - Fiyatı boş taş/çap atölyede satışa kapalıdır. Stoğu boş ürün sayılmaz. İptal, stoğu geri yükler.
 - Ödeme havale/EFT'dir; panelden “Ödeme geldi” ile onaylanır.
 - Yeni siparişte satıcıya e-posta gider (`worker/eposta.js`, gönderen `siparis@tassifasi.com`). Alıcı panelden ayarlanır, Cloudflare'de doğrulanmış olmalıdır. Müşteriye e-posta gönderilmez.

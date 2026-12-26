@@ -1,7 +1,8 @@
 // Bileklik sahnesi: ip, tek tek dizilen boncuklar, ipin kapanışı, seçme ve döndürme.
 import { T, stoneMaterial, beadGeometry, spacerGeometry, metalMaterial, studioEnv, makeRenderer, setSun } from "./stones.js";
 import { OrbitControls } from "/assets/vendor/three/three-0.188.0.min.js";
-import { ringRadius, SPACER_MM } from "../calc.js";
+import { ringRadius, halfAngle, tablePart, SPACER_MM } from "../calc.js";
+import { BICIM } from "../bicim.js";
 
 const gsap = window.gsap;
 const U = .1;               // 1 birim = 10 mm
@@ -28,8 +29,8 @@ export class BraceletStage {
    */
   constructor(opts) {
     this.o = opts; this.stones = opts.stones; this.reduced = !!opts.reduced;
-    this.beads = new Map(); this.spacers = []; this.open = 1; this.tail = 1; this.n = 0; this.selected = null; this.run = 0;
-    this.spec = { mm: 8, spacers: 0, metal: "bakir", faceted: false };
+    this.beads = new Map(); this.spacers = []; this.L = 0; this.y = 0; this.open = 1; this.tail = 1; this.n = 0; this.selected = null; this.run = 0;
+    this.spec = { mm: 8, spacers: 0, metal: "bakir", bos: "yuvarlak" };
 
     const r = this.renderer = makeRenderer(opts.canvas);
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
@@ -55,7 +56,7 @@ export class BraceletStage {
     this.dir = opts.slots ? -1 : 1; this.cursor = -1; this.hover = -1;
     if (opts.slots) {
       this.open = this.tail = 0; this.empty = []; // empty[i]: i. yuvanın boşluk ölçeği (0 dolu, 1 boş)
-      this.ghosts = new T.InstancedMesh(beadGeometry(false), new T.MeshStandardMaterial({ color: "#D9D6CC", roughness: .9, metalness: 0, envMapIntensity: .5, transparent: true, opacity: .42, depthWrite: false }), 96);
+      this.ghosts = new T.InstancedMesh(beadGeometry(), new T.MeshStandardMaterial({ color: "#D9D6CC", roughness: .9, metalness: 0, envMapIntensity: .5, transparent: true, opacity: .42, depthWrite: false }), 240);
       this.ghosts.frustumCulled = false; this.ghosts.renderOrder = 2; this.root.add(this.ghosts);
     }
     this.spark = this.#sparks(); this.root.add(this.spark);
@@ -74,26 +75,26 @@ export class BraceletStage {
   }
 
   /* ── Ölçü ── */
-  configure({ n, mm, spacers = 0, metal = "bakir", faceted = false }) {
-    const old = this.spec, sizeChanged = old.mm !== mm || this.n !== n || old.spacers !== spacers;
-    this.spec = { mm, spacers, metal, faceted }; this.n = n;
-    const kinds = layoutKinds(n, spacers), widths = kinds.map((k) => (k === "b" ? mm : SPACER_MM));
-    const R = ringRadius(widths); this.R = R * U; this.L = 2 * Math.PI * this.R;
+  /** Halkanın yarıçapı; ip uzunluğundan gelir, böylece ikisi birlikte canlanır. */
+  get R() { return this.L / (2 * Math.PI); }
+  /** kesimler: sırayla her yuvanın kesimi (verilmezse n yuvarlak). bos: boş yuvaların kesimi. */
+  configure({ n, kesimler, mm, spacers = 0, metal = "bakir", bos = "yuvarlak" }) {
+    kesimler ||= Array(n).fill("yuvarlak"); n = kesimler.length;
+    const old = this.spec; this.spec = { mm, spacers, metal, bos }; this.n = n; let k = 0;
+    const kinds = layoutKinds(n, spacers), parts = kinds.map((t) => (t === "b" ? tablePart(kesimler[k++], mm) : { w: SPACER_MM, u: 0 }));
+    const R = ringRadius(parts), L = 2 * Math.PI * R * U;
     // Her parçanın yay üzerindeki yeri; ilk boncuk ipin sol ucunda
     let a = -Math.PI; this.slots = []; const sp = [];
-    kinds.forEach((k, i) => {
-      const half = Math.asin(Math.min(1, widths[i] / (2 * R))); a += half;
-      const s = (a / (2 * Math.PI)) * this.L; a += half;
-      if (k === "b") this.slots.push(s); else sp.push({ s, after: this.slots.length - 1 });
-    });
-    this.spacerSlots = sp;
-    if (old.faceted !== faceted) for (const b of this.beads.values()) { b.mesh.geometry = beadGeometry(faceted); this.#paint(b); }
+    parts.forEach((p, i) => { const half = halfAngle(p, R); a += half; const s = (a / (2 * Math.PI)) * L; a += half; if (kinds[i] === "b") this.slots.push(s); else sp.push({ s, after: this.slots.length - 1 }); });
+    this.spacerSlots = sp; this.Lt = L;
+    // Taş eklenip kesim değiştikçe halka boncuklarla aynı sürede genişler; çap değişince hemen yeni ölçüye geçer
+    if (!this.L || this.reduced || old.mm !== mm) { gsap.killTweensOf(this, "L"); this.L = L; } else if (Math.abs(this.L - L) > 1e-5) gsap.to(this, { L, duration: .7, ease: "power3.inOut", overwrite: "auto" });
+    if (this.ghosts && old.bos !== bos) this.ghosts.geometry = beadGeometry(bos);
     if (old.metal !== metal) { this.spacers.forEach((s) => { s.mesh.material.dispose(); s.mesh.material = metalMaterial(metal); }); }
-    return sizeChanged;
   }
 
   /**
-   * Boncuk listesini uygular. list: [{ id, stone }]
+   * Boncuk listesini uygular. list: [{ id, stone, shape }]
    * rethread: ip açılır, bütün boncuklar sırayla yeniden dizilir.
    */
   setBeads(list, { rethread = false } = {}) {
@@ -109,10 +110,10 @@ export class BraceletStage {
       const s = this.slots[i];
       if (!b) { b = this.#bead(item); this.beads.set(item.id, b); b.target = s; fresh.push(b); }
       else {
-        if (b.stone !== item.stone) this.#swap(b, item.stone);
+        if (b.stone !== item.stone || b.shape !== (item.shape || "yuvarlak")) this.#swap(b, item);
         if (Math.abs(b.target - s) > 1e-4) {
           // Kapalı halkada ek yerinden geçen boncuk bütün turu dolaşmasın
-          if (this.open < .01 && Math.abs(s - b.s) > this.L / 2) b.s += Math.sign(s - b.s) * this.L;
+          if (this.open < .01 && Math.abs(s - b.s) > this.Lt / 2) b.s += Math.sign(s - b.s) * this.Lt;
           b.target = s; gsap.to(b, { s, duration: instant ? 0 : .7, ease: "power3.inOut", overwrite: "auto" }); }
       }
       b.index = i;
@@ -146,9 +147,9 @@ export class BraceletStage {
   /** Animasyonu atlayıp son hâle geçer. */
   finish() {
     this.run++;
-    for (const b of this.beads.values()) { gsap.killTweensOf(b); b.fly = 1; b.s = b.target; b.scale = 1; b.lift = 0; }
+    for (const b of this.beads.values()) { gsap.killTweensOf(b); b.fly = 1; b.s = b.target; b.scale = 1; b.lift = 0; b.dk = 0; if (b.rest != null) b.spin = b.rest; }
     this.spacers.forEach((s) => { gsap.killTweensOf(s); s.scale = 1; s.s = s.target; });
-    gsap.killTweensOf(this); const full = this.o.slots || this.beads.size === this.n;
+    gsap.killTweensOf(this); this.L = this.Lt; this.y = 0; const full = this.o.slots || this.beads.size === this.n;
     this.empty?.forEach((g) => { gsap.killTweensOf(g); g.k = g.on; });
     this.open = this.tail = full ? 0 : 1; this.fit(true); this.o.onBusy?.(false);
   }
@@ -180,7 +181,8 @@ export class BraceletStage {
     b.s = this.L / 2 + this.L * TAIL;
     const far = (b.s - b.target) / this.L;
     gsap.to(b, { s: b.target, duration: .35 + far * .5, delay: delay + dur, ease: "power2.inOut" });
-    gsap.to(b, { spin: b.spin + 5 + far * 9, duration: .5 + far * .6, delay: delay + dur, ease: "power2.out" });
+    const tur = 5 + far * 9; // yassı taş ipte dönerek gelir ama hep yüzü yukarıda durur
+    gsap.to(b, { spin: b.spin + (b.rest == null ? tur : Math.max(1, Math.round(tur / 6.2832)) * 6.2832), duration: .5 + far * .6, delay: delay + dur, ease: "power2.out" });
     gsap.fromTo(b, { hop: 0 }, { hop: 1, duration: .28, delay: delay + dur + .3 + far * .5, ease: "power1.out" });
     const sp = this.spacers.filter((s) => s.after === b.index);
     sp.forEach((s) => { s.s = this.L / 2 + this.L * TAIL; gsap.to(s, { scale: 1, duration: .25, delay: delay + dur, ease: "back.out(2)" }); gsap.to(s, { s: s.target, duration: .4 + far * .5, delay: delay + dur + .04, ease: "power2.inOut" }); });
@@ -203,15 +205,23 @@ export class BraceletStage {
 
   #bead(item) {
     const seed = Math.random();
-    const b = { id: item.id, stone: item.stone, seed, s: 0, target: 0, fly: 1, scale: 1, hop: 1, lift: 0, dk: 0, dp: new T.Vector3(), spin: Math.random() * 6.28, tilt: 0, side: (Math.random() - .5) * 2.4 };
-    b.mesh = new T.Mesh(beadGeometry(this.spec.faceted), stoneMaterial(this.stones[item.stone], { seed, faceted: this.spec.faceted }));
+    const b = { id: item.id, stone: item.stone, shape: item.shape || "yuvarlak", seed, s: 0, target: 0, fly: 1, scale: 1, hop: 1, lift: 0, dk: 0, dp: new T.Vector3(), side: (Math.random() - .5) * 2.4 };
+    b.mesh = new T.Mesh(); this.#shape(b); this.#paint(b);
     b.mesh.castShadow = true; b.mesh.receiveShadow = true; b.mesh.userData.id = item.id; this.root.add(b.mesh);
     return b;
   }
-  #paint(b) { b.mesh.material.dispose(); b.mesh.material = stoneMaterial(this.stones[b.stone], { seed: b.seed, faceted: this.spec.faceted }); }
-  #swap(b, stone) {
-    b.stone = stone; if (this.reduced) return this.#paint(b);
-    gsap.timeline().to(b, { scale: .01, lift: 1, duration: .22, ease: "power2.in" }).add(() => this.#paint(b)).to(b, { scale: 1, duration: .5, ease: "back.out(2.4)" }).to(b, { lift: 0, duration: .45, ease: "bounce.out" }, "<.12");
+  /** Kesime göre duruş. rest: masadaki dönüş açısı (serbest dönen taşlarda yok); yaw: sarkan taşın yana kayması. */
+  #shape(b) {
+    const k = BICIM[b.shape], r = (n) => { const x = Math.sin(b.seed * 9973 + n * 78.233) * 43758.5453; return x - Math.floor(x) - .5; };
+    b.k = k; b.mesh.geometry = beadGeometry(b.shape, b.seed); b.yaw = k.dur === "sark" ? r(1) * .1 : 0;
+    b.rest = k.dur === "serbest" ? null : k.dur === "sark" ? r(2) * .05 : r(3) * .12 + (k.grup === "koseli" ? Math.floor((r(4) + .5) * 4) * (b.shape === "kup" ? Math.PI / 2 : Math.PI / 3) : k.grup === "dogal" ? Math.round(r(4) + .5) * Math.PI : 0);
+    b.spin = b.rest ?? (r(5) + .5) * 6.2832;
+  }
+  #paint(b) { b.mesh.material.dispose(); b.mesh.material = stoneMaterial(this.stones[b.stone], { seed: b.seed }); }
+  #swap(b, item) {
+    const shape = item.shape || "yuvarlak", degis = b.shape !== shape, yap = () => { if (degis) this.#shape(b); this.#paint(b); };
+    b.stone = item.stone; b.shape = shape; if (this.reduced) return yap();
+    gsap.timeline().to(b, { scale: .01, lift: 1, duration: .22, ease: "power2.in" }).add(yap).to(b, { scale: 1, duration: .5, ease: "back.out(2.4)" }).to(b, { lift: 0, duration: .45, ease: "bounce.out" }, "<.12");
   }
   #drop(b, id) {
     this.beads.delete(id); gsap.killTweensOf(b);
@@ -251,6 +261,10 @@ export class BraceletStage {
     tan.set(Math.cos(a) * this.dir, 0, -Math.sin(a));
   }
 
+  /** Boncuk ekseni: +Y ip boyunca, +X halkanın dışına, +Z yukarı. */
+  #yon(t, q) { const d = this.dir; this._mx ||= new T.Matrix4(); this._mx.makeBasis(this._v.set(-t.z * d, 0, t.x * d), this._ax.set(t.x * d, 0, t.z * d), this._up); return q.setFromRotationMatrix(this._mx); }
+  _ax = new T.Vector3(); _up = new T.Vector3(0, 1, 0);
+
   #cordMesh() {
     const N = 160, M = 6, g = new T.BufferGeometry(); this.cN = N; this.cM = M;
     g.setAttribute("position", new T.BufferAttribute(new Float32Array(N * M * 3), 3)); g.setAttribute("normal", new T.BufferAttribute(new Float32Array(N * M * 3), 3));
@@ -288,10 +302,15 @@ export class BraceletStage {
   /* ── Kare ── */
   frame() {
     if (!this.L) return;
-    const rad = (this.spec.mm / 2) * U, y = rad, p = this._p, t = this._t;
+    const rad = (this.spec.mm / 2) * U, p = this._p, t = this._t;
+    // Gergin halka, içindeki en kalın taşın yüksekliğinde durur
+    let h = this.empty?.some((g) => g.on) ? BICIM[this.spec.bos].yuk : 0; for (const b of this.beads.values()) h = Math.max(h, b.k.yuk); h = (h || 1) * rad; this.y = this.y ? this.y + (h - this.y) * .12 : h; const y = this.y;
     const place = (b) => {
-      this.#at(b.s, p, t); b.mesh.position.set(p.x, y, p.z);
-      this._q.setFromUnitVectors(Y, t); this._q2.setFromAxisAngle(Y, b.spin); b.mesh.quaternion.copy(this._q).multiply(this._q2);
+      this.#at(b.s, p, t); b.mesh.position.set(p.x, y, p.z); this.#yon(t, b.mesh.quaternion);
+      // Sarkan taşın ucu masaya değene kadar eğilir
+      const egim = b.k.dur === "sark" ? Math.asin(Math.min(.95, Math.max(0, y / rad - b.k.yuk * .55) / b.k.boy)) * (1 - Math.min(1, b.lift)) : 0;
+      if (b.yaw) b.mesh.quaternion.multiply(this._q2.setFromAxisAngle(this._v.set(0, 0, 1), b.yaw));
+      b.mesh.quaternion.multiply(this._q2.setFromAxisAngle(Y, b.spin + egim));
       if (b.fly < 1) { // tablanın üstünden süzülüp ipin ucuna iner
         const k = 1 - b.fly; b.mesh.position.x += this.dir * k * (1.6 + b.side * .5); b.mesh.position.y += Math.sin(b.fly * 1.7 + 1.45) * k * 5.2; b.mesh.position.z += k * b.side * 1.3;
         this._q2.setFromAxisAngle(this._v.set(1, 0, .4).normalize(), k * 3); b.mesh.quaternion.multiply(this._q2);
@@ -303,8 +322,8 @@ export class BraceletStage {
     for (const b of this.beads.values()) place(b);
     this.dying?.forEach(place);
     if (this.ghosts) {
-      const m = this._m ||= new T.Matrix4(), hide = this.bare ? 0 : Math.max(0, 1 - this.open * 6); this.ghosts.count = this.empty.length;
-      this.empty.forEach((g, i) => { this.#at(this.slots[i], p, t); this._q.setFromUnitVectors(Y, t); p.y = y; m.compose(p, this._q, this._v.setScalar(Math.max(.0001, rad * .93 * g.k * hide))); this.ghosts.setMatrixAt(i, m); });
+      const m = this._m ||= new T.Matrix4(), hide = this.bare ? 0 : Math.max(0, 1 - this.open * 6); this.ghosts.count = Math.min(240, this.empty.length);
+      this.empty.forEach((g, i) => { this.#at(this.slots[i], p, t); this.#yon(t, this._q); p.y = y; m.compose(p, this._q, this._v.setScalar(Math.max(.0001, rad * .93 * g.k * hide))); this.ghosts.setMatrixAt(i, m); });
       this.ghosts.instanceMatrix.needsUpdate = true;
     }
     for (const s of this.spacers) {
@@ -313,10 +332,10 @@ export class BraceletStage {
     }
     this.#drawCord(y);
     const sel = this.beads.get(this.selected); this.halo.visible = !!sel;
-    if (sel) { this.halo.position.copy(sel.mesh.position); this.halo.quaternion.copy(this.cam.quaternion); this.halo.scale.setScalar(rad * 1.28); }
+    if (sel) { const k = sel.k, dis = (k.boy - 1) / 2; this.halo.position.set(dis > .1 ? dis : 0, 0, 0).applyQuaternion(sel.mesh.quaternion).multiplyScalar(rad).add(sel.mesh.position); this.halo.quaternion.copy(this.cam.quaternion); this.halo.scale.setScalar(rad * 1.28 * Math.max(1, k.en, (k.boy + .5) / 2)); }
     else if (this.ghosts && this.open < .01 && !this.bare) { // sıradaki ya da üstüne sürüklenen yuva
       const i = this.hover >= 0 ? this.hover : this.cursor;
-      if (i >= 0 && i < this.empty.length) { this.#at(this.slots[i], p, t); this.halo.visible = true; this.halo.position.set(p.x, y, p.z); this.halo.quaternion.copy(this.cam.quaternion); this.halo.scale.setScalar(rad * 1.1); }
+      if (i >= 0 && i < this.empty.length) { this.#at(this.slots[i], p, t); this.halo.visible = true; this.halo.position.set(p.x, y, p.z); this.halo.quaternion.copy(this.cam.quaternion); this.halo.scale.setScalar(rad * 1.1 * Math.max(.75, Math.min(1.3, BICIM[this.spec.bos].en))); }
     }
     this.spark.material.opacity = 1 - this.spT;
     if (this.spT < 1) {
@@ -330,7 +349,7 @@ export class BraceletStage {
   /** Kamerayı bilekliği (açıkken bütün ipi) kadraja sığdıracak uzaklığa çeker. */
   fit(hard) {
     if (!this.R) return;
-    const flat = !!this.o.slots, w = this.R * ((flat ? 1 : 1.28) + (flat ? 1.02 : .82) * this.open) + (flat ? .36 : .5), vf = Math.tan((this.cam.fov * Math.PI) / 360), k = this.H ? Math.max(.4, 1 - this.inset / this.H) : 1, asp = this.cam.aspect;
+    const flat = !!this.o.slots, tasan = Math.max(0, ...[...this.beads.values()].map((b) => b.k.boy - 1), this.empty?.some((g) => g.on) ? BICIM[this.spec.bos].boy - 1 : 0) * (this.spec.mm / 2) * U, w = this.R * ((flat ? 1 : 1.28) + (flat ? 1.02 : .82) * this.open) + (flat ? .36 : .5) + tasan, vf = Math.tan((this.cam.fov * Math.PI) / 360), k = this.H ? Math.max(.4, 1 - this.inset / this.H) : 1, asp = this.cam.aspect;
     const want = Math.max(w / (vf * asp), (w * (flat ? 1 : .86)) / (vf * k)) * 1.12;
     this.dist = hard ? want : this.dist + (want - this.dist) * .09;
     this.ctl.minDistance = this.ctl.maxDistance = this.dist; this.ctl.target.y = .2; this.ctl.update();

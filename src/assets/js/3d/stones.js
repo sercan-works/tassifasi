@@ -1,9 +1,12 @@
 // Doğal taş malzemeleri: her taş, nesne uzayında 3B gürültüyle boyanır (doku dosyası yok, dikiş izi yok).
 import * as T from "/assets/vendor/three/three-0.188.0.min.js";
+import { bicimGeo, CESIT } from "./bicim-geo.js";
+import { BICIM } from "../bicim.js";
 
-const KINDS = ["clear", "tiger", "black", "glitter", "labra", "moon", "flecks", "agate", "metal", "streaks", "bands", "rings", "jade", "jasper"];
+const KINDS = ["clear", "tiger", "black", "glitter", "labra", "moon", "flecks", "agate", "metal", "streaks", "bands", "rings", "jade", "jasper",
+  "matrix", "patch", "rutil", "silk", "pearl", "opal", "duo", "orb"];
 
-// Fiziksel ayarlar: r pürüz, m metal, t ışık geçirgenliği (0–1), v damar gücü
+// Fiziksel ayarlar: r pürüz, m metal, t ışık geçirgenliği (0–1), v damar gücü. Atölye taşlarında veriden gelir (look: [r, t, v, desen sıklığı, leke eşiği]).
 const LOOK = {
   "ametist": { r: .1, t: .85, v: .75 }, "pembe-kuvars": { r: .16, t: .8, v: .45 }, "seffaf-kuvars": { r: .05, t: 1, v: .35 },
   "sitrin": { r: .08, t: .95, v: .4 }, "akuamarin": { r: .1, t: .9, v: .4 }, "karneol": { r: .12, t: .6, v: .6 },
@@ -16,7 +19,7 @@ const LOOK = {
 const VERT_HEAD = `varying vec3 vObj; varying vec3 vFib;\n`;
 const FRAG_HEAD = `
 varying vec3 vObj; varying vec3 vFib;
-uniform vec3 uBase, uLight, uDark, uAcc, uAcc2, uSun; uniform float uSeed, uTrans, uVein, uGlow; uniform int uKind;
+uniform vec3 uBase, uLight, uDark, uAcc, uAcc2, uSun; uniform float uSeed, uTrans, uVein, uGlow, uFreq, uCut; uniform int uKind;
 float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
@@ -24,13 +27,17 @@ float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
 float fbm(vec3 p){ return .53*vn(p)+.27*vn(p*2.03+3.1)+.13*vn(p*4.1+7.7)+.07*vn(p*8.3+1.3); }
 float ridge(vec3 p){ return 1.-abs(2.*fbm(p)-1.); }
 float gRough; vec3 gGlow; float gMetal;
+vec3 clearColor(vec3 q,float n){ // saydam kuvars ailesi: iç bulutlar ve ince çatlak tülleri
+  vec3 c=mix(uDark,uBase,smoothstep(.2,.62,n)); c=mix(c,uLight,smoothstep(.5,.85,fbm(q*2.4+9.))*.6);
+  float veil=smoothstep(.8,1.,ridge(q*1.25+4.))*smoothstep(.4,.7,vn(q*1.9+2.)); return mix(c,uLight*1.05,veil*uVein*.45);
+}
+// Düz iğne: d yönünde sıralı ince kesikler, e yönünde rastgele boylarda kırpılır
+float needle(vec3 q,vec3 d,vec3 e,float s){ s*=uFreq; float u=dot(q,d)*s,id=floor(u),w=abs(fract(u)-.5-.5*(h31(vec3(id,s,1.))-.5)); return smoothstep(.055,.015,w)*smoothstep(.54,.6,vn(vec3(id*5.3,dot(q,e)*2.3+id,s)))*smoothstep(.42,.5,vn(vec3(dot(q,cross(d,e))*2.3+id*3.1,id,s+9.))); }
 vec3 stoneColor(vec3 p){
   vec3 q=p+uSeed*vec3(13.7,7.3,3.9); gRough=0.; gGlow=vec3(0.); gMetal=0.;
   float n=fbm(q*1.6), f=fbm(q*4.);
   vec3 c=uBase;
-  if(uKind==0){ // saydam kuvars ailesi: iç bulutlar ve ince çatlak tülleri
-    c=mix(uDark,uBase,smoothstep(.2,.62,n)); c=mix(c,uLight,smoothstep(.5,.85,fbm(q*2.4+9.))*.6);
-    float veil=smoothstep(.8,1.,ridge(q*1.25+4.))*smoothstep(.4,.7,vn(q*1.9+2.)); c=mix(c,uLight*1.05,veil*uVein*.45);
+  if(uKind==0){ c=clearColor(q,n);
   } else if(uKind==1){ // kaplan gözü: kıvrımlı lif bantları
     float w=p.y*3.2+fbm(q*1.1)*2.4; float b=.5+.5*sin(w*3.4+uSeed*9.);
     c=mix(uDark,uBase,smoothstep(.12,.7,b)); c=mix(c,uAcc,smoothstep(.72,1.,b)*.6);
@@ -56,13 +63,34 @@ vec3 stoneColor(vec3 p){
     c=mix(uBase,uAcc,smoothstep(.35,.65,a)); c=mix(c,uLight,smoothstep(.86,1.,.5+.5*sin(b*10.+1.))*.7); c=mix(c,uDark,smoothstep(.8,1.,.5+.5*sin(b*5.+3.6))*.55);
   } else if(uKind==11){ // malahit: iç içe halkalar
     vec3 o=vec3(.75*sin(uSeed*40.),.5*cos(uSeed*23.),.75*cos(uSeed*40.));
-    float r=min(length(p-o),length(p+o*1.1)+.13)+fbm(q*1.5)*.32; float a=.5+.5*sin(r*27.); float a2=.5+.5*sin(r*11.+1.);
+    float r=min(length(p-o),length(p+o*1.1)+.13)+fbm(q*1.5)*.32; float a=.5+.5*sin(r*27.*uFreq); float a2=.5+.5*sin(r*11.*uFreq+1.);
     c=mix(uDark,uBase,smoothstep(.15,.7,a)); c=mix(c,uLight,smoothstep(.72,1.,a)*a2*.75);
   } else if(uKind==12){ c=mix(uBase,uLight,smoothstep(.3,.8,n)*.6); c=mix(c,uDark,smoothstep(.55,.85,f)*.35*uVein); }
-  else { // kırmızı jasp: mat damarlar
+  else if(uKind==14){ // damarlı (turkuaz, havlit, sodalit): ağ gibi ince damar
+    c=mix(uDark,uBase,smoothstep(.18,.58,n)); c=mix(c,uLight,smoothstep(.55,.85,f)*.45);
+    vec3 w=q*uFreq+vec3(fbm(q*2.),fbm(q*2.+4.),fbm(q*2.+8.))*.5; float v1=smoothstep(.9,.985,ridge(w*1.1))*smoothstep(.3,.5,vn(q*1.2+8.)), v2=smoothstep(.95,.995,ridge(w*2.3+6.))*.6;
+    c=mix(c,uAcc,max(v1,v2)*uVein); gRough=max(v1,v2)*.1;
+  } else if(uKind==15){ // lekeli (unakit, mookait, dalmaçyalı): iki ayrı renkte ada
+    c=mix(uDark,uBase,smoothstep(.2,.55,n)); c=mix(c,uLight,smoothstep(.56,.85,f)*.45); float e=.018+.09*uTrans;
+    c=mix(c,uAcc,smoothstep(uCut-e,uCut+e,fbm(q*1.25*uFreq+21.))*uVein); c=mix(c,uAcc2,smoothstep(uCut+.05-e,uCut+.05+e,fbm(q*1.7*uFreq+53.))*uVein);
+  } else if(uKind==16){ // iğneli (rutil, turmalin): saydam gövdede üç yönde iğne
+    c=clearColor(q,n); float k=max(max(needle(q,vec3(.8,.6,0.),vec3(-.6,.8,0.),5.),needle(q,vec3(0.,.35,.94),vec3(1.,0.,0.),6.1)),max(needle(q,vec3(-.5,.1,.86),vec3(.2,.98,0.),6.6)*.85,max(needle(q,vec3(.3,-.9,.3),vec3(.9,.3,.0),5.3),needle(q,vec3(.7,.1,-.7),vec3(.1,.99,.1),7.2))));
+    c=mix(c,uAcc,k*uVein);
+  } else if(uKind==17){ // ipeksi (çaroit, serafinit, kyanit): kıvrılan lif demetleri
+    vec3 w=q*uFreq+1.1*vec3(fbm(q*.9),fbm(q*.9+5.),fbm(q*.9+9.)); float z=fbm(w*1.8), l=vn(vec3(w.x*2.2+w.y*1.5,w.y*13.-w.x*4.,w.z*2.5));
+    c=mix(uDark,uBase,smoothstep(.28,.58,z)); c=mix(c,uAcc,smoothstep(.57,.72,fbm(w*1.3+31.))*.75*uVein); c=mix(c,uLight,smoothstep(.5,.95,l)*.62*uVein); gRough=-l*.05;
+  } else if(uKind==18){ // sedef ve inci: ince katmanlar, renk yansıması aşağıda
+    float b=.5+.5*sin((p.x*.5+p.z*.8+fbm(q*1.2)*1.6)*9.); c=mix(uBase,uLight,.35+.4*n); c=mix(c,uDark,b*.22*uVein);
+  } else if(uKind==19){ c=mix(uDark,uBase,smoothstep(.15,.55,n)); c=mix(c,uLight,smoothstep(.5,.8,f)*.6); }
+  else if(uKind==20){ // çift renk (ametrin): taş boyunca renk geçişi
+    c=clearColor(q,n); float a=uSeed*6.283, g=dot(p,normalize(vec3(cos(a)*.5,1.,sin(a)*.5)))+(n-.5)*.9; c=mix(c,uAcc,smoothstep(-.28,.28,g));
+  } else if(uKind==21){ // göz desenli jasplar: hücre merkezleri çevresinde halkalar
+    vec3 g=q*1.7*uFreq+fbm(q*2.)*.5, i=floor(g-.5); float d=9.,id=0.; for(int k=0;k<8;k++){ vec3 o=i+vec3(k&1,(k>>1)&1,(k>>2)&1); vec3 m=o+.5+.55*(vec3(h31(o),h31(o+7.),h31(o+13.))-.5); float t=length(g-m); if(t<d){ d=t; id=h31(o+29.); } }
+    float z=.5+.5*sin(d*(15.+id*9.)+id*6.); c=mix(uBase,uLight,smoothstep(.3,.85,z)*uVein); c=mix(c,uDark,smoothstep(.75,.98,.5+.5*sin(d*(15.+id*9.)+id*6.+2.4))*.8); c=mix(c,mix(uDark,uAcc,step(.5,id)),smoothstep(.2,.13,d)); c=mix(c,uDark,smoothstep(.62,.8,d)*.5);
+  } else { // kırmızı jasp: mat damarlar
     c=mix(uDark,uBase,smoothstep(.15,.6,n)); c=mix(c,uLight,smoothstep(.7,.95,f)*.35); c=mix(c,uDark*.45,smoothstep(.95,1.,ridge(q*1.9))*.85*uVein);
   }
-  return c;
+  return c*mix(.22,1.,smoothstep(.1,.165,length(p.xz))); // ip deliğinin ağzı
 }
 `;
 
@@ -72,17 +100,19 @@ export const setSun = (v) => sharedSun.value.copy(v).normalize();
 const lin = (hex) => new T.Color(hex);
 
 /** Bir taş için malzeme. Aynı program paylaşılır; yalnız uniform'lar değişir. */
-export function stoneMaterial(stone, { seed = 0, faceted = false, glow = 1 } = {}) {
-  const look = LOOK[stone.slug] || { r: .2, t: .3, v: .5 }, p = stone.palette;
+export function stoneMaterial(stone, { seed = 0, glow = 1 } = {}) {
+  const l = stone.look, look = l ? { r: l[0], t: l[1], v: l[2], f: l[3], c: l[4], m: stone.kind === "metal" } : LOOK[stone.slug] || { r: .2, t: .3, v: .5 };
+  const p = stone.palettes ? stone.palettes[Math.floor(seed * 997) % stone.palettes.length] : stone.palette;
   const kind = Math.max(0, KINDS.indexOf(stone.kind));
   const mat = new T.MeshPhysicalMaterial({
     color: 0xffffff, roughness: look.r, metalness: 0, clearcoat: look.m ? .2 : .85, clearcoatRoughness: .06,
-    ior: 1.54, flatShading: faceted, envMapIntensity: 1,
+    ior: 1.54, envMapIntensity: 1,
   });
+  const ton = 1 + (((seed * 7919) % 1) - .5) * .16; // aynı taşın boncukları birebir aynı tonda olmaz
   const u = {
-    uBase: { value: lin(p.base) }, uLight: { value: lin(p.light) }, uDark: { value: lin(p.dark) },
+    uBase: { value: lin(p.base).multiplyScalar(ton) }, uLight: { value: lin(p.light) }, uDark: { value: lin(p.dark) },
     uAcc: { value: lin(p.accent || p.light) }, uAcc2: { value: lin(p.accent2 || p.light) },
-    uSeed: { value: seed }, uTrans: { value: look.t }, uVein: { value: look.v }, uGlow: { value: glow }, uKind: { value: kind }, uSun: sharedSun,
+    uSeed: { value: seed }, uTrans: { value: look.t }, uVein: { value: look.v }, uGlow: { value: glow }, uFreq: { value: look.f || 1 }, uCut: { value: look.c || .57 }, uKind: { value: kind }, uSun: sharedSun,
   };
   mat.userData.u = u;
   mat.onBeforeCompile = (s) => {
@@ -115,40 +145,27 @@ export function stoneMaterial(stone, { seed = 0, faceted = false, glow = 1 } = {
             float a=pow(clamp(dot(normalize(normal+V*.4),H),0.,1.),9.); float rimB=pow(clamp(dot(normal,normalize(-L+V*.9)),0.,1.),2.2); diffuseColor.rgb*=.72; totalEmissiveRadiance+=uAcc*(a*.35+rimB*.5);
           } else if(uKind==3){
             float g=h31(floor((vObj+uSeed*vec3(13.7,7.3,3.9))*19.)); totalEmissiveRadiance+=uAcc*step(.95,g)*pow(clamp(dot(normal,H),0.,1.),6.)*.8;
+          } else if(uKind==17){ // lif demetlerinde gezen ipek parıltısı
+            vec3 D=normalize(F+(vec3(vn(vObj*1.6+uSeed*7.),vn(vObj*1.6+3.),vn(vObj*1.6+11.))-.5)*1.6); float s=dot(D,H); totalEmissiveRadiance+=uLight*exp(-s*s*14.)*.2*uVein*clamp(dot(normal,L)+.4,0.,1.);
+          } else if(uKind==18){ // sedef yansıması: bakış açısıyla pembe–yeşil
+            float h=nv*2.6+fbm(vObj*1.1+uSeed*5.)*2.2; vec3 ir=mix(uAcc,uAcc2,.5+.5*sin(h*3.2)); diffuseColor.rgb*=mix(vec3(1.),ir*1.12,.12+.5*uVein); totalEmissiveRadiance+=mix(uLight,ir,uVein)*pow(1.-nv,2.)*.2;
+          } else if(uKind==19){ // opal: her hücre başka açıda parlar
+            for(int i=0;i<2;i++){ vec3 g=floor(vObj*(i==0?3.4:6.1)+fbm(vObj*2.+float(i)*9.)*1.6+uSeed*31.); vec3 d=vec3(h31(g),h31(g+17.),h31(g+41.))-.5; float a=pow(clamp(dot(normalize(normal+d*1.5),H),0.,1.),10.), h=h31(g+73.);
+              vec3 fl=h<.45?mix(uAcc,vec3(.05,.45,.9),h*2.):mix(uAcc,uAcc2,(h-.45)*1.8); totalEmissiveRadiance+=fl*a*.85*step(.3,h31(g+5.)); }
           }
         }`);
   };
-  mat.customProgramCacheKey = () => "tas" + (faceted ? "-f" : "");
+  mat.customProgramCacheKey = () => "tas";
   return mat;
 }
 
-/* ───────── Geometriler (yarıçap 1, delik ekseni +Y) ───────── */
-let smooth, facet, spacerG;
-export function beadGeometry(faceted) {
-  if (faceted) {
-    if (!facet) {
-      // Kesme boncuk: kaydırmalı halkalarla üçgen yüzler
-      const seg = 9, rows = [-.86, -.5, 0, .5, .86], pos = [], ring = (i) => {
-        const y = rows[i], r = Math.sqrt(1 - y * y) * 1.02;
-        return Array.from({ length: seg }, (_, k) => { const a = ((k + (i % 2) / 2) / seg) * Math.PI * 2; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
-      };
-      const R = rows.map((_, i) => ring(i)), tri = (a, b, c) => pos.push(...a, ...b, ...c);
-      for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < seg; k++) {
-        const n = (k + 1) % seg, A = R[i], B = R[i + 1];
-        if (i % 2 === 0) { tri(A[k], B[k], A[n]); tri(A[n], B[k], B[n]); } else { tri(A[k], B[k], B[n]); tri(A[k], B[n], A[n]); }
-      }
-      for (let k = 0; k < seg; k++) { const n = (k + 1) % seg, l = R.length - 1; tri(R[l][k], [0, .99, 0], R[l][n]); tri(R[0][k], R[0][n], [0, -.99, 0]); }
-      facet = new T.BufferGeometry(); facet.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); facet.computeVertexNormals();
-    }
-    return facet;
-  }
-  if (!smooth) {
-    const h = .13, a0 = Math.asin(h + .035), pts = [new T.Vector2(h, -.7), new T.Vector2(h, -.955)];
-    for (let i = 0; i <= 30; i++) { const a = a0 + (i / 30) * (Math.PI - 2 * a0); pts.push(new T.Vector2(Math.sin(a), -Math.cos(a))); }
-    pts.push(new T.Vector2(h, .955), new T.Vector2(h, .7));
-    smooth = new T.LatheGeometry(pts, 40);
-  }
-  return smooth;
+/* ───────── Geometriler: yarıçap 1, delik ekseni +Y (bkz. bicim-geo.js) ───────── */
+const geos = {}; let spacerG;
+/** kesim: BICIM tablosundaki ad. seed: düzensiz taşlarda (tımbıl, ham) hangi parçanın seçileceği. */
+export function beadGeometry(kesim = "yuvarlak", seed = 0) {
+  const v = Math.floor(seed * (CESIT[kesim] || 1)), key = kesim + v; if (geos[key]) return geos[key];
+  const { pos, idx } = bicimGeo(kesim, v), g = geos[key] = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); if (idx) g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
 /** Metal ara boncuk: yivli rondel. Yarıçap 1, kalınlık 1 (−.5 … .5). */
@@ -195,17 +212,30 @@ export function makeRenderer(canvas, { alpha = true } = {}) {
   return r;
 }
 
-/** Palet küçük görselleri: gerçek 3B boncuk, tek seferlik çizim. → { slug: dataURL } */
-export function stoneThumbs(stones, size = 132) {
-  const c = document.createElement("canvas"), r = makeRenderer(c), scene = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 20);
-  r.setSize(size, size, false); cam.position.set(0, 0, 5.4);
-  scene.environment = studioEnv(r);
-  const key = new T.DirectionalLight("#fff6e8", 2.2); key.position.copy(sharedSun.value).multiplyScalar(5); scene.add(key);
-  const mesh = new T.Mesh(beadGeometry(false)); mesh.rotation.set(.5, .3, 1.05); scene.add(mesh);
-  const out = {};
-  for (const s of stones) { mesh.material = stoneMaterial(s, { seed: .37 }); r.render(scene, cam); out[s.slug] = c.toDataURL("image/png"); mesh.material.dispose(); }
-  scene.environment.dispose(); r.dispose(); r.forceContextLoss();
-  return out;
+/** Palet görselleri: gerçek 3B boncuk, bir kez çizilir ve saklanır. get(taş, kesim) → dataURL */
+export class ThumbMaker {
+  constructor(size = 132) {
+    this.c = document.createElement("canvas"); this.r = makeRenderer(this.c); this.r.setSize(size, size, false); this.cache = new Map();
+    this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(24, 1, .1, 30); this.cam.position.set(0, 0, 5.05); this.scene.environment = studioEnv(this.r);
+    this.key = new T.DirectionalLight("#fff6e8", 2.2); this.scene.add(this.key); this.mesh = new T.Mesh(); this.scene.add(this.mesh);
+  }
+  /** Kesimin duruşu: yassı ve sarkan taşların yüzü kameraya bakar. Taş, döndürülmüş hâliyle görsele tam sığdırılır. */
+  pose(kesim) {
+    if (this.poses[kesim]) return this.poses[kesim];
+    const b = BICIM[kesim], g = beadGeometry(kesim, .3), P = g.attributes.position, v = new T.Vector3(), yan = kesim === "kalp" || kesim === "yildiz";
+    const e = b.dur === "sark" ? [-.18, .32, -Math.PI / 2 - .3] : b.grup === "yassi" || b.grup === "dogal" ? [-.3, .32, yan ? -Math.PI / 2 : .5] : [.5, .3, 1.05];
+    const q = new T.Quaternion().setFromEuler(new T.Euler(...e)); g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()).applyQuaternion(q); let m = 0;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyQuaternion(q).sub(c); m = Math.max(m, Math.hypot(v.x, v.y)); }
+    return (this.poses[kesim] = { g, q, c: c.multiplyScalar(-1 / m), k: 1 / m });
+  }
+  poses = {};
+  get(stone, kesim = "yuvarlak") {
+    const id = `${stone.slug}|${kesim}`; if (this.cache.has(id)) return this.cache.get(id);
+    const p = this.pose(kesim), m = this.mesh; this.key.position.copy(sharedSun.value).multiplyScalar(5);
+    m.geometry = p.g; m.material = stoneMaterial(stone, { seed: .37 }); m.quaternion.copy(p.q); m.position.copy(p.c); m.scale.setScalar(p.k); this.r.render(this.scene, this.cam);
+    const url = this.c.toDataURL("image/png"); m.material.dispose(); this.cache.set(id, url); return url;
+  }
+  has(slug, kesim) { return this.cache.has(`${slug}|${kesim}`); }
 }
 
 export { T };

@@ -117,7 +117,7 @@ function footer(ctx) {
 </footer>`;
 }
 
-export function layout(ctx, { title, description, path, bodyClass = "", content, jsonld, flip = false, noindex = false, modules = [], scripts = [], styles = [], steps = null }) {
+export function layout(ctx, { title, description, path, bodyClass = "", content, jsonld, flip = false, noindex = false, modules = [], scripts = [], styles = [], steps = null, data3d = ctx.data3d }) {
   const fullTitle = title ? `${title} | ${ctx.site.name}` : `${ctx.site.name} — ${ctx.site.tagline}`;
   const desc = description || ctx.site.description;
   const url = ctx.site.url + path;
@@ -179,7 +179,7 @@ ${drawer()}
 ${flip ? raw('<script src="/assets/vendor/gsap/Flip.min.js" defer></script>') : ""}
 <script src="/assets/js/site.js?v=${ctx.version}" defer></script>
 <script src="/assets/js/motion.js?v=${ctx.version}" defer></script>
-${modules.length ? raw(`<script type="application/json" id="ts-3d">${JSON.stringify(ctx.data3d).replace(/</g, "\\u003c")}</script>`) : ""}
+${modules.length ? raw(`<script type="application/json" id="ts-3d">${JSON.stringify(data3d).replace(/</g, "\\u003c")}</script>`) : ""}
 ${[...modules, ...scripts].map((m) => html`<script type="module" src="/assets/js/${m}?v=${ctx.version}"></script>`)}
 </body>
 </html>`;

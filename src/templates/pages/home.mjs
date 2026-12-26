@@ -2,6 +2,7 @@ import { html, emph, raw } from "../../lib/html.mjs";
 import { emblemSVG } from "../../lib/emblem.mjs";
 import { icon, productCard, sectionHead, artUrl, stoneArtUrl, waHref, igHref } from "../parts.mjs";
 import { layout } from "../layout.mjs";
+import { BICIMLER } from "../../assets/js/bicim.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -46,7 +47,7 @@ function paths(ctx) {
       </form>
       <div class="path path--sand">
         <h3 class="display">Kendin tasarla</h3>
-        <p>${ctx.beadStones.length} doğal taş, beş boncuk çapı, metal ara boncuklar. Seçtiğin her taş ipe takılır, istediğini değiştirirsin.</p>
+        <p>${ctx.beadStones.length} doğal taş, ${BICIMLER.length} kesim, beş boncuk çapı. Seçtiğin her taş ipe takılır, istediğini değiştirirsin.</p>
         <ul class="path__beads" aria-hidden="true">${row.map((s) => html`<li data-thumb="${s.slug}" style="--b:${s.palette.base};--d:${s.palette.dark};--l:${s.palette.light}"></li>`)}</ul>
         <a class="btn btn--lg" href="/atolye/">Atölyeye gir ${icon("arrow")}</a>
       </div>

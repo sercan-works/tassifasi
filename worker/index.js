@@ -1,23 +1,29 @@
 // Taş Şifası mağaza API'si. Statik sayfalar ASSETS'ten sunulur; buraya yalnız /api/* gelir.
 import calc from "../src/data/calc.json";
 import urunler from "../src/data/products.json";
-import taslar from "../src/data/stones.json";
+import rehber from "../src/data/stones.json";
+import atolye from "../src/data/atolye-taslari.json";
 import iller from "../src/data/cities.json";
-import { MM, METALLER, tasarimCoz, bileklikFiyati, kargoUcreti, tl } from "../src/assets/js/fiyat.js";
+import { MM, METALLER, tasarimCoz, bileklikFiyati, eksikAdi, kargoUcreti, tl } from "../src/assets/js/fiyat.js";
+import { BICIMLER, BICIM } from "../src/assets/js/bicim.js";
 import { sozlesme } from "./sozlesme.js";
 import { siparisEpostasi, denemeEpostasi } from "./eposta.js";
 
-const TAS = Object.fromEntries(taslar.map((t) => [t.slug, t.name])), URUN = Object.fromEntries(urunler.map((u) => [u.slug, u]));
-const KODLAR = Object.fromEntries(Object.entries(calc.beads).map(([slug, b]) => [b.code, slug]));
+const TAS = Object.fromEntries([...rehber, ...atolye].map((t) => [t.slug, t.name])), URUN = Object.fromEntries(urunler.map((u) => [u.slug, u]));
+// Boncuk olarak satılabilen taşlar: rehberdekiler (calc.json) + yalnız atölyede olanlar
+const BONCUK = { ...calc.beads, ...Object.fromEntries(atolye.map((t) => [t.slug, t])) }, KODLAR = Object.fromEntries(Object.entries(BONCUK).map(([slug, b]) => [b.code, slug]));
+/* Kesim farkı (%). "Kesme"nin anahtarı eskiden beri "kesme"dir; ötekiler "kesim_…". Boş: kesim satışa kapalı. */
+const KESIM_ANAHTARI = Object.fromEntries(BICIMLER.filter((b) => b.slug !== "yuvarlak").map((b) => [b.slug, b.slug === "kesme" ? "kesme" : `kesim_${b.slug}`]));
 export const DURUMLAR = ["bekliyor", "odendi", "hazirlaniyor", "kargoda", "teslim", "iptal"];
 const GUN = 86400000, OTURUM = 14 * GUN;
 
-/* Panelden değiştirilebilen ayarlar. tur: metin | kurus | sayi | anahtar */
+/* Panelden değiştirilebilen ayarlar. tur: metin | kurus | sayi | yuzde (boş olabilir) | anahtar */
 const AYARLAR = {
   acik: { tur: "anahtar", v: "0" }, hesap_ad: { tur: "metin" }, iban: { tur: "metin" }, banka: { tur: "metin" },
   satici_ad: { tur: "metin" }, satici_adres: { tur: "metin", max: 300 }, satici_tel: { tur: "metin" }, satici_eposta: { tur: "metin" }, satici_vergi: { tur: "metin" }, bildirim: { tur: "metin" },
   kargo: { tur: "kurus" }, limit: { tur: "kurus" }, iscilik: { tur: "kurus" }, metal_bakir: { tur: "kurus" }, metal_altin: { tur: "kurus" }, metal_gumus: { tur: "kurus" },
-  kesme: { tur: "sayi", v: "0", max: 500 }, odeme_gun: { tur: "sayi", v: "3", min: 1, max: 30 }, kargo_gun: { tur: "sayi", v: "3", min: 1, max: 20 },
+  ...Object.fromEntries(Object.values(KESIM_ANAHTARI).map((k) => [k, { tur: "yuzde", v: k === "kesme" ? "0" : "", min: -90, max: 900 }])),
+  odeme_gun: { tur: "sayi", v: "3", min: 1, max: 30 }, kargo_gun: { tur: "sayi", v: "3", min: 1, max: 20 },
 };
 const ZORUNLU = { hesap_ad: "Hesap sahibi", iban: "IBAN", satici_ad: "Satıcı adı", satici_adres: "Satıcı adresi", satici_tel: "Satıcı telefonu", satici_eposta: "Satıcı e-postası", kargo: "Kargo ücreti" };
 
@@ -47,7 +53,7 @@ async function yukle(db) {
   const boncuk = {}; for (const r of b.results) (boncuk[r.stone] ||= {})[r.mm] = r.kurus;
   const urun = {}; for (const r of p.results) if (URUN[r.slug]) urun[r.slug] = { kurus: r.kurus, stok: r.stock, gizli: !!r.hidden };
   const eksik = Object.keys(ZORUNLU).filter((k) => ayar[k] === "").map((k) => ZORUNLU[k]);
-  const K = { acik: ayar.acik === "1" && !eksik.length, kodlar: KODLAR, boncuk, urun, ayar: { kargo: +ayar.kargo || 0, limit: +ayar.limit || 0, iscilik: +ayar.iscilik || 0, kesme: +ayar.kesme || 0, gun: +ayar.odeme_gun, metal: { bakir: +ayar.metal_bakir || 0, altin: +ayar.metal_altin || 0, gumus: +ayar.metal_gumus || 0 } } };
+  const K = { acik: ayar.acik === "1" && !eksik.length, kodlar: KODLAR, boncuk, urun, ayar: { kargo: +ayar.kargo || 0, limit: +ayar.limit || 0, iscilik: +ayar.iscilik || 0, kesim: Object.fromEntries(Object.entries(KESIM_ANAHTARI).map(([slug, k]) => [slug, ayar[k] === "" ? null : +ayar[k]])), gun: +ayar.odeme_gun, metal: { bakir: +ayar.metal_bakir || 0, altin: +ayar.metal_altin || 0, gumus: +ayar.metal_gumus || 0 } } };
   return { ayar, K, eksik, sifre };
 }
 
@@ -58,9 +64,9 @@ function sepetHesapla(liste, K) {
     const qty = x?.adet; if (!Number.isInteger(qty) || qty < 1 || qty > 20) throw new Hata(400, "Geçersiz adet.");
     if (x.tasarim != null) {
       const t = tasarimCoz(x.tasarim, K); if (!t) throw new Hata(400, "Bileklik tasarımı okunamadı. Atölyede açıp yeniden ekleyin.");
-      const f = bileklikFiyati(t, K); if (!f.kurus) throw new Hata(409, `Bu bileklikteki bazı parçalar şu an satışta değil: ${f.eksik.map((e) => TAS[e] || "metal ara boncuk").join(", ")}.`);
-      const say = {}; t.taslar.forEach((s) => { say[s] = (say[s] || 0) + 1; });
-      const detail = [`${t.mm} mm ${t.yuzey === "kesme" ? "kesme" : "pürüzsüz"}`, `bilek ${String(t.bilek).replace(".", ",")} cm (${{ tam: "tam oturan", rahat: "rahat", bol: "bol" }[t.durus]})`, ...Object.entries(say).map(([s, n]) => `${n} ${TAS[s]}`), ...(t.ara ? [`${t.ara} ${METALLER[t.metal].toLocaleLowerCase("tr")} ara boncuk`] : [])].join(", ");
+      const f = bileklikFiyati(t, K); if (!f.kurus) throw new Hata(409, `Bu bileklikteki bazı parçalar şu an satışta değil: ${f.eksik.map((e) => eksikAdi(e, (s) => TAS[s])).join(", ")}.`);
+      const say = {}; t.taslar.forEach((s, i) => { const k = t.kesimler[i], ad = k === "yuvarlak" ? TAS[s] : `${TAS[s]} (${BICIM[k].ad.toLocaleLowerCase("tr")})`; say[ad] = (say[ad] || 0) + 1; });
+      const detail = [`${t.mm} mm`, `bilek ${String(t.bilek).replace(".", ",")} cm (${{ tam: "tam oturan", rahat: "rahat", bol: "bol" }[t.durus]})`, ...Object.entries(say).map(([ad, n]) => `${n} ${ad}`), ...(t.ara ? [`${t.ara} ${METALLER[t.metal].toLocaleLowerCase("tr")} ara boncuk`] : [])].join(", ");
       return { kind: "bileklik", ref: x.tasarim, title: "Özel tasarım bileklik", detail, unit: f.kurus, qty };
     }
     const u = typeof x.slug === "string" && Object.hasOwn(URUN, x.slug) ? URUN[x.slug] : null, f = u && K.urun[x.slug];
@@ -167,7 +173,7 @@ async function panel(req, env, yol) {
   if (yol === "cikis" && post) { await db.prepare("DELETE FROM sessions WHERE hash = ?").bind(await sha(t)).run(); return json({ tamam: true }, 200, { "Set-Cookie": cerezYaz(req, "", 0) }); }
   if (yol === "veri" && !post) {
     const { ayar, K, eksik } = await yukle(db), { results } = await db.prepare("SELECT status, COUNT(*) n, SUM(total) t FROM orders GROUP BY status").all();
-    return json({ ayar, eksik, acik: K.acik, boncuk: K.boncuk, sayilar: results, taslar: Object.keys(calc.beads).map((s) => ({ slug: s, ad: TAS[s] })), urunler: urunler.map((u) => ({ slug: u.slug, ad: u.name, ...(K.urun[u.slug] || { kurus: null, stok: null, gizli: false }) })) });
+    return json({ ayar, eksik, acik: K.acik, boncuk: K.boncuk, sayilar: results, taslar: Object.keys(BONCUK).map((s) => ({ slug: s, ad: TAS[s] })), urunler: urunler.map((u) => ({ slug: u.slug, ad: u.name, ...(K.urun[u.slug] || { kurus: null, stok: null, gizli: false }) })) });
   }
   if (yol === "siparisler" && !post) {
     const u = new URL(req.url), durum = u.searchParams.get("durum"), once = +u.searchParams.get("once") || Number.MAX_SAFE_INTEGER;
@@ -186,13 +192,17 @@ async function panel(req, env, yol) {
     const sonuc = await db.batch(durum === "iptal" && o.status !== "iptal" ? [db.prepare("UPDATE products SET stock = stock + (SELECT SUM(qty) FROM order_items WHERE order_id = ?1 AND kind = 'urun' AND ref = products.slug) WHERE stock IS NOT NULL AND slug IN (SELECT ref FROM order_items WHERE order_id = ?1 AND kind = 'urun') AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status <> 'iptal')").bind(id), guncelle] : [guncelle]);
     if (!sonuc.at(-1).meta.changes) throw new Hata(409, "Sipariş bu arada değişti. Sayfayı yenile."); return json({ tamam: true });
   }
-  if (yol === "boncuk" && post) {
-    const g = await govde(req, 60000), is = [];
+  if (yol === "boncuk" && post) { // Tablo tek sorguda yazılır: taş × çap yüzlerce hücre, D1 sorgu sayısını sınırlar
+    const g = await govde(req, 60000), yaz = [], sil = [];
     for (const [tas, satir] of Object.entries(g.fiyatlar || {})) {
-      if (!Object.hasOwn(calc.beads, tas)) throw new Hata(422, "Bilinmeyen taş.");
-      for (const mm of MM) { if (!(mm in satir)) continue; const k = kurusOku(satir[mm], `${TAS[tas]} ${mm} mm`); is.push(k ? db.prepare("INSERT INTO bead_prices (stone, mm, kurus) VALUES (?1, ?2, ?3) ON CONFLICT (stone, mm) DO UPDATE SET kurus = ?3").bind(tas, mm, k) : db.prepare("DELETE FROM bead_prices WHERE stone = ? AND mm = ?").bind(tas, mm)); }
+      if (!Object.hasOwn(BONCUK, tas)) throw new Hata(422, "Bilinmeyen taş.");
+      for (const mm of MM) { if (!(mm in satir)) continue; const k = kurusOku(satir[mm], `${TAS[tas]} ${mm} mm`); if (k) yaz.push([tas, mm, k]); else sil.push([tas, mm]); }
     }
-    if (is.length) await db.batch(is); return json({ tamam: true });
+    await db.batch([
+      db.prepare("INSERT INTO bead_prices (stone, mm, kurus) SELECT value->>0, value->>1, value->>2 FROM json_each(?1) WHERE true ON CONFLICT (stone, mm) DO UPDATE SET kurus = excluded.kurus").bind(JSON.stringify(yaz)),
+      db.prepare("DELETE FROM bead_prices WHERE (stone, mm) IN (SELECT value->>0, value->>1 FROM json_each(?1))").bind(JSON.stringify(sil)),
+    ]);
+    return json({ tamam: true });
   }
   if (yol === "urunler" && post) {
     const g = await govde(req, 60000), is = [];
@@ -209,13 +219,14 @@ async function panel(req, env, yol) {
       const d = Object.hasOwn(AYARLAR, k) ? AYARLAR[k] : null; if (!d) throw new Hata(422, "Bilinmeyen ayar.");
       if (d.tur === "metin") yeni[k] = String(v ?? "").trim().slice(0, d.max || 120);
       else if (d.tur === "anahtar") yeni[k] = v ? "1" : "0";
+      else if (d.tur === "yuzde" && (v === null || v === "")) yeni[k] = "";
       else if (d.tur === "kurus") yeni[k] = k === "kargo" && v === 0 ? "0" : String(kurusOku(v, "Tutar") ?? "");
       else { if (!Number.isInteger(v) || v < (d.min ?? 0) || v > d.max) throw new Hata(422, `Sayı ${d.min ?? 0} ile ${d.max} arasında olmalı.`); yeni[k] = String(v); }
     }
     if (yeni.iban) { yeni.iban = yeni.iban.replace(/\s/g, "").toUpperCase(); if (!ibanGecerli(yeni.iban)) throw new Hata(422, "IBAN hatalı. TR ile başlayan 26 karakteri kontrol et."); }
     if (yeni.bildirim && !EPOSTA.test(yeni.bildirim)) throw new Hata(422, "Bildirim e-postası hatalı.");
     if (yeni.acik === "1") { const { ayar } = await yukle(db), son = { ...ayar, ...yeni }, eksik = Object.keys(ZORUNLU).filter((k) => son[k] === ""); if (eksik.length) throw new Hata(422, `Satışı açmadan önce doldur: ${eksik.map((k) => ZORUNLU[k]).join(", ")}.`); }
-    const is = Object.entries(yeni).map(([k, v]) => db.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2").bind(k, v)); if (is.length) await db.batch(is); return json({ tamam: true });
+    await db.prepare("INSERT INTO settings (key, value) SELECT key, value FROM json_each(?1) WHERE true ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(yeni)).run(); return json({ tamam: true });
   }
   if (yol === "deneme-eposta" && post) {
     await govde(req, 2000); const { ayar } = await yukle(db); if (!ayar.bildirim) throw new Hata(422, "Önce bildirim e-postasını yazıp kaydet.");
