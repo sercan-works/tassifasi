@@ -1,14 +1,12 @@
 // Worker modüllerinin ortak parçaları: katalog, ayarlar, istek yardımcıları.
 import calc from "../src/data/calc.json" with { type: "json" };
-import urunler from "../src/data/products.json" with { type: "json" };
 import rehber from "../src/data/stones.json" with { type: "json" };
 import atolye from "../src/data/atolye-taslari.json" with { type: "json" };
 import { MM, METALLER } from "../src/assets/js/fiyat.js";
 import { BICIMLER, BICIM } from "../src/assets/js/bicim.js";
 import { anahtarCoz } from "../src/assets/js/maliyet.js";
 
-export { urunler };
-export const TAS = Object.fromEntries([...rehber, ...atolye].map((t) => [t.slug, t.name])), URUN = Object.fromEntries(urunler.map((u) => [u.slug, u]));
+export const TAS = Object.fromEntries([...rehber, ...atolye].map((t) => [t.slug, t.name]));
 // Boncuk olarak satılabilen taşlar: rehberdekiler (calc.json) + yalnız atölyede olanlar
 export const BONCUK = { ...calc.beads, ...Object.fromEntries(atolye.map((t) => [t.slug, t])) };
 const KODLAR = Object.fromEntries(Object.entries(BONCUK).map(([slug, b]) => [b.code, slug]));
@@ -50,27 +48,30 @@ export const istekOku = (v) => { if (!/^[0-9a-f-]{36}$/.test(v || "")) throw new
 export function gunOku(v, ad = "Tarih") { const t = /^20\d\d-\d\d-\d\d$/.test(v || "") ? Date.parse(`${v}T00:00:00Z`) : NaN; if (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== v) throw new Hata(422, `${ad}: geçerli bir gün seç.`); return t - TR; }
 export const gunYaz = (ms) => new Date(ms + TR).toISOString().slice(0, 10);
 
-/** Stok anahtarının okunur adı; tanınmayan anahtarda null. */
-export function kalemAdi(key) {
+/** Ürün adları: { slug: { name, size } }. hepsi: silinenler de (eski hareketlerin adı için). */
+export async function urunAdlari(db, hepsi) { const { results } = await db.prepare(`SELECT slug, name, size FROM products ${hepsi ? "" : "WHERE deleted_at IS NULL"}`).all(); return Object.fromEntries(results.map((u) => [u.slug, u])); }
+
+/** Stok anahtarının okunur adı; tanınmayan anahtarda null. U: urunAdlari() */
+export function kalemAdi(key, U) {
   const p = anahtarCoz(key); if (!p) return null;
-  if (p.tur === "urun") return Object.hasOwn(URUN, p.slug) ? URUN[p.slug].name : null;
+  if (p.tur === "urun") return Object.hasOwn(U, p.slug) ? U[p.slug].name : null;
   if (p.tur === "metal") return Object.hasOwn(METALLER, p.metal) ? `${METALLER[p.metal]} ara boncuk` : null;
   return Object.hasOwn(BONCUK, p.tas) && Object.hasOwn(BICIM, p.kesim) && MM.includes(p.mm) && key === `boncuk:${p.tas}:${p.kesim}:${p.mm}` ? `${TAS[p.tas]} ${p.mm} mm${p.kesim === "yuvarlak" ? "" : `, ${BICIM[p.kesim].ad.toLocaleLowerCase("tr")}`}` : null;
 }
 
-/** Ayarlar, fiyatlar ve stok. K herkese açık katalogdur: maliyet bilgisi içermez; stok (maliyetli) yalnız panele gider. */
+/** Ayarlar, ürünler (U), fiyatlar ve stok. K herkese açık katalogdur: maliyet bilgisi içermez; stok (maliyetli) yalnız panele gider. */
 export async function yukle(db) {
-  const [a, b, p, s] = await db.batch([db.prepare("SELECT key, value FROM settings"), db.prepare("SELECT stone, mm, kurus FROM bead_prices"), db.prepare("SELECT slug, kurus, hidden FROM products"), db.prepare("SELECT key, qty, value, unit_cost, threshold FROM stock ORDER BY key")]);
+  const [a, b, p, s] = await db.batch([db.prepare("SELECT key, value FROM settings"), db.prepare("SELECT stone, mm, kurus FROM bead_prices"), db.prepare("SELECT slug, name, category, stones, art, size, badge, note, featured, photos, kurus, hidden FROM products WHERE deleted_at IS NULL ORDER BY sort, slug"), db.prepare("SELECT key, qty, value, unit_cost, threshold FROM stock ORDER BY key")]);
   const ayar = Object.fromEntries(Object.entries(AYARLAR).map(([k, d]) => [k, d.v ?? ""]));
   for (const r of a.results) if (Object.hasOwn(AYARLAR, r.key)) ayar[r.key] = r.value;
   const boncuk = {}; for (const r of b.results) (boncuk[r.stone] ||= {})[r.mm] = r.kurus;
-  const urun = {}; for (const r of p.results) if (URUN[r.slug]) urun[r.slug] = { kurus: r.kurus, stok: null, gizli: !!r.hidden };
+  const urun = {}, U = {}; for (const r of p.results) { U[r.slug] = r; urun[r.slug] = { kurus: r.kurus, stok: null, gizli: !!r.hidden }; }
   const stok = {}, acikStok = {};
   for (const { key, ...r } of s.results) {
-    const k = anahtarCoz(key); if (!kalemAdi(key)) continue; stok[key] = r;
-    if (k.tur === "urun") (urun[k.slug] ||= { kurus: null, stok: null, gizli: false }).stok = r.qty; else acikStok[key] = r.qty;
+    const k = anahtarCoz(key); if (!kalemAdi(key, U)) continue; stok[key] = r;
+    if (k.tur === "urun") urun[k.slug].stok = r.qty; else acikStok[key] = r.qty;
   }
   const eksik = Object.keys(ZORUNLU).filter((k) => ayar[k] === "").map((k) => ZORUNLU[k]);
   const K = { acik: ayar.acik === "1" && !eksik.length, kodlar: KODLAR, boncuk, urun, stok: acikStok, ayar: { kargo: +ayar.kargo || 0, limit: +ayar.limit || 0, iscilik: +ayar.iscilik || 0, kesim: Object.fromEntries(Object.entries(KESIM_ANAHTARI).map(([slug, k]) => [slug, ayar[k] === "" ? null : +ayar[k]])), gun: +ayar.odeme_gun, metal: { bakir: +ayar.metal_bakir || 0, altin: +ayar.metal_altin || 0, gumus: +ayar.metal_gumus || 0 } } };
-  return { ayar, K, eksik, stok };
+  return { ayar, K, U, eksik, stok };
 }

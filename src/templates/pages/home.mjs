@@ -1,6 +1,6 @@
 import { html, emph, raw } from "../../lib/html.mjs";
 import { emblemSVG } from "../../lib/emblem.mjs";
-import { icon, productCard, sectionHead, artUrl, stoneArtUrl, waHref, igHref } from "../parts.mjs";
+import { icon, productCard, sectionHead, artUrl, cizimUrl, stoneArtUrl, waHref, igHref } from "../parts.mjs";
 import { layout } from "../layout.mjs";
 import { BICIMLER } from "../../assets/js/bicim.js";
 
@@ -68,13 +68,12 @@ function categories(ctx) {
     ${sectionHead({ eyebrow: "Koleksiyon", title: emph("Her niyete bir *taş*"), link: { href: "/koleksiyon/", label: "Tüm koleksiyon" } })}
     <div class="cat-grid" data-stagger>
       ${ctx.tax.categories.map((c) => {
-        const cover = ctx.productBySlug[c.cover];
-        const stone = ctx.stoneBySlug[cover.stone || cover.stones[0]];
-        const count = ctx.products.filter((p) => p.category === c.slug).length;
-        return html`<a class="cat" href="/koleksiyon/?kategori=${c.slug}" style="--tint:${stone.palette.light}">
-          <span class="cat__media"><img src="${artUrl(cover)}" alt="" width="240" height="240" loading="lazy"></span>
+        // Kapak: kategoride fotoğraflı ürün varsa onun fotoğrafı (önce öne çıkanlar), yoksa çizim
+        const list = ctx.products.filter((p) => p.category === c.slug), photos = list.filter((p) => p.images.length), cover = photos.find((p) => p.featured) || photos[0];
+        return html`<a class="cat" href="/koleksiyon/?kategori=${c.slug}" style="--tint:${ctx.beadInfo[c.cover.stones[0]].palette.light}">
+          <span class="cat__media${cover ? " has-photo" : ""}"><img src="${cover ? cover.thumbs[0] : cizimUrl({ ...c.cover, art: c.art })}" alt="" width="240" height="240" loading="lazy"></span>
           <span class="cat__body">
-            <span class="cat__count">${count} ürün</span>
+            ${list.length ? html`<span class="cat__count">${list.length} ürün</span>` : ""}
             <span class="cat__title">${c.name}</span>
             <span class="cat__line">${c.line}</span>
           </span>
@@ -120,7 +119,7 @@ function intents(ctx) {
 }
 
 function featured(ctx) {
-  const list = ctx.products.filter((p) => p.featured).slice(0, 8);
+  const list = ctx.products.filter((p) => p.featured).slice(0, 8); if (!list.length) return "";
   return html`<section class="section section--tight">
   <div class="container">
     ${sectionHead({ eyebrow: "Seçkimiz", title: emph("Öne çıkan *taşlar*"), link: { href: "/koleksiyon/", label: "Tümünü gör" } })}
@@ -157,7 +156,7 @@ function chakras(ctx) {
   </div>
   <div class="container chakras__foot">
     <div class="chakras__progress" aria-hidden="true"><span data-chakras-progress></span></div>
-    <a class="link-arrow link-arrow--light" href="/urun/cakra-seti/">7 Çakra Taş Seti ${icon("arrow")}</a>
+    ${ctx.productBySlug["cakra-seti"] ? html`<a class="link-arrow link-arrow--light" href="/urun/cakra-seti/">7 Çakra Taş Seti ${icon("arrow")}</a>` : html`<a class="link-arrow link-arrow--light" href="/koleksiyon/?kategori=setler">Taş setleri ${icon("arrow")}</a>`}
   </div>
   </div>
 </section>`;
@@ -255,7 +254,8 @@ function quote() {
 }
 
 function instagram(ctx) {
-  const picks = ["labradorit-kure", "ametist-ham-kume", "pembe-kuvars-kalp", "cakra-seti"].map((s) => ctx.productBySlug[s]);
+  // Fotoğraflı ürünler önce, sonra öne çıkanlar
+  const rank = (p) => (p.images.length ? 2 : 0) + (p.featured ? 1 : 0), picks = [...ctx.products].sort((a, b) => rank(b) - rank(a)).slice(0, 4);
   return html`<section class="section ig-band">
   <div class="container ig-band__inner">
     <div class="ig-band__text">
@@ -265,7 +265,7 @@ function instagram(ctx) {
       <a class="btn btn--lg" href="${igHref(ctx)}" target="_blank" rel="noopener">${icon("instagram")} Takip edin</a>
     </div>
     <div class="ig-band__tiles" data-stagger>
-      ${picks.map((p) => html`<a class="ig-tile" href="/urun/${p.slug}/" style="--tint:${ctx.stoneBySlug[p.stone || p.stones[0]].palette.light}"><img src="${artUrl(p)}" alt="${p.name}" width="240" height="240" loading="lazy"></a>`)}
+      ${picks.map((p) => html`<a class="ig-tile${p.images.length ? " has-photo" : ""}" href="/urun/${p.slug}/" style="--tint:${ctx.beadInfo[p.stones[0]].palette.light}"><img src="${artUrl(p)}" alt="${p.name}" width="240" height="240" loading="lazy"></a>`)}
     </div>
   </div>
 </section>`;

@@ -160,6 +160,15 @@ a.kpi:hover { border-color: var(--jade); }
   .tbl tbody th { position: sticky; left: 0; background: var(--paper); } .tbl--fiyat tbody th { min-width: 116px; } .kaydet .pbtn { width: 100%; }
 }
 
+/* ───────── Ürünler ───────── */
+.tbl td > a.urun { display: flex; align-items: center; gap: 12px; min-width: 210px; } .urun img { flex: none; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--linen); } .urun small { font-weight: 400; }
+.fotolar { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px; margin-bottom: 14px; border-radius: 14px; } .fotolar.is-ustunde { outline: 2px dashed var(--jade); outline-offset: 6px; } .fotolar[aria-busy] { opacity: .6; }
+.foto { position: relative; margin: 0; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--linen); } .foto img { width: 100%; height: 100%; object-fit: cover; } .foto--cizim img { padding: 12%; }
+.foto figcaption { position: absolute; top: 8px; left: 8px; padding: 2px 9px; border-radius: 99px; background: var(--paper); font-size: 13px; font-weight: 500; }
+.foto__is { position: absolute; inset: auto 8px 8px; display: flex; gap: 6px; } .foto__is .ikon-btn { width: 34px; height: 34px; background: var(--paper); } .foto__is .ikon-btn:last-child { margin-left: auto; } .foto__is .ikon-btn:disabled { visibility: hidden; }
+.foto--ekle { display: grid; place-content: center; justify-items: center; gap: 8px; border: 1.5px dashed var(--line-strong); background: none; font-size: 14.5px; font-weight: 500; cursor: pointer; } .foto--ekle:hover { background: var(--mint); } .foto--ekle:focus-within { outline: 3px solid var(--mint); border-color: var(--jade); }
+.secili { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; } .secili[hidden] { display: none; } .secili .cip { display: inline-flex; align-items: center; gap: 7px; } .secili .cip .icon { width: 14px; height: 14px; }
+
 /* ───────── Paketleme fişi ───────── */
 .fis { display: none; }
 @media print {

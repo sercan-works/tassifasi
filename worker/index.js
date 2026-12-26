@@ -1,10 +1,12 @@
-// Taş Şifası mağaza API'si. Statik sayfalar ASSETS'ten sunulur; buraya yalnız /api/* gelir.
+// Taş Şifası Worker'ı: mağaza API'si (/api/*) ve ürün gösteren sayfalar (sayfa.js). Kalan sayfalar statiktir, ASSETS'ten sunulur.
 import iller from "../src/data/cities.json" with { type: "json" };
 import { tasarimCoz, bileklikFiyati, eksikAdi, kargoUcreti, tl, MM } from "../src/assets/js/fiyat.js";
 import { urunAnahtari } from "../src/assets/js/maliyet.js";
-import { Hata, json, govde, metin, kurusOku, istekOku, yukle, no, urunler, TAS, URUN, BONCUK, DURUMLAR, AYARLAR, ZORUNLU, GUN } from "./ortak.js";
+import { Hata, json, govde, metin, kurusOku, istekOku, yukle, no, TAS, BONCUK, DURUMLAR, AYARLAR, ZORUNLU, GUN } from "./ortak.js";
 import { siparisSorgulari, iadeSorgulari, bileklikKalemi, yetmeyenler, stokHatasi, stokYollari } from "./stok.js";
 import { raporYollari } from "./rapor.js";
+import { urunYollari, kategoriler } from "./urun.js";
+import { sayfaYaniti } from "./sayfa.js";
 import { sozlesme } from "./sozlesme.js";
 import { siparisEpostasi, denemeEpostasi } from "./eposta.js";
 
@@ -18,7 +20,7 @@ const ayni = (a, b) => { if (a.length !== b.length) return false; let d = 0; for
 const ipOzeti = (req) => sha("tassifasi:" + (req.headers.get("CF-Connecting-IP") || "yerel"));
 
 /* ───────── Sepet ───────── */
-function sepetHesapla(liste, K, stok) {
+function sepetHesapla(liste, { K, U, stok }) {
   if (!Array.isArray(liste) || !liste.length || liste.length > 30) throw new Hata(400, "Sepet boş ya da çok kalabalık.");
   const kalemler = liste.map((x) => {
     const qty = x?.adet; if (!Number.isInteger(qty) || qty < 1 || qty > 20) throw new Hata(400, "Geçersiz adet.");
@@ -27,11 +29,11 @@ function sepetHesapla(liste, K, stok) {
       const f = bileklikFiyati(t, K); if (!f.kurus) throw new Hata(409, `Bu bileklikteki bazı parçalar şu an satışta değil ya da yetmiyor: ${f.eksik.map((e) => eksikAdi(e, (s) => TAS[s])).join(", ")}.`);
       return bileklikKalemi(x.tasarim, t, f.kurus, qty);
     }
-    const u = typeof x.slug === "string" && Object.hasOwn(URUN, x.slug) ? URUN[x.slug] : null, f = u && K.urun[x.slug];
+    const u = typeof x.slug === "string" && Object.hasOwn(U, x.slug) ? U[x.slug] : null, f = u && K.urun[x.slug];
     if (!u || !f?.kurus || f.gizli) throw new Hata(409, `${u ? u.name : "Bir ürün"} şu an satışta değil.`);
-    return { kind: "urun", ref: x.slug, title: u.name, detail: u.size || "", unit: f.kurus, qty, parca: { [urunAnahtari(x.slug)]: 1 } };
+    return { kind: "urun", ref: x.slug, title: u.name, detail: u.size, unit: f.kurus, qty, parca: { [urunAnahtari(x.slug)]: 1 } };
   });
-  const az = yetmeyenler(kalemler, stok); if (az.length) throw new Hata(409, az.map((e) => (e.var ? `${e.ad}: stokta ${e.var} adet var.` : `${e.ad} tükendi.`)).join(" "));
+  const az = yetmeyenler(kalemler, stok, U); if (az.length) throw new Hata(409, az.map((e) => (e.var ? `${e.ad}: stokta ${e.var} adet var.` : `${e.ad} tükendi.`)).join(" "));
   const ara = kalemler.reduce((a, k) => a + k.unit * k.qty, 0), kargo = kargoUcreti(ara, K.ayar);
   return { kalemler, ara, kargo, toplam: ara + kargo };
 }
@@ -68,9 +70,9 @@ async function siparisVer(req, env, ctx) {
     istekOku(g.istek); // Aynı form iki kez gönderilirse ikinci sipariş açılmaz
     const eski = await db.prepare("SELECT token FROM orders WHERE request_id = ?").bind(g.istek).first(); if (eski) return json({ token: eski.token });
   }
-  const { ayar, K, stok } = await yukle(db);
+  const v = await yukle(db), { ayar, K } = v;
   if (!K.acik) throw new Hata(409, "Şu an siteden sipariş alamıyoruz. WhatsApp'tan yazabilirsiniz.");
-  const sepet = sepetHesapla(g.sepet, K, stok), m = musteriOku(g.musteri, !onizle), simdi = Date.now(), belge = sozlesme(ayar, m, sepet, simdi);
+  const sepet = sepetHesapla(g.sepet, v), m = musteriOku(g.musteri, !onizle), simdi = Date.now(), belge = sozlesme(ayar, m, sepet, simdi);
   if (onizle) return json({ ara: sepet.ara, kargo: sepet.kargo, toplam: sepet.toplam, sozlesme: belge });
   if (g.onay !== true) throw new Hata(422, "Sözleşmeyi onaylaman gerekiyor.", { alanlar: { onay: "Devam etmek için onayla." } });
   if (g.beklenen !== sepet.toplam) throw new Hata(409, `Fiyatlar güncellendi. Yeni toplam: ${tl(sepet.toplam)}. Kontrol edip yeniden gönder.`, { yenile: true });
@@ -117,16 +119,17 @@ export function ibanGecerli(s) { // TR + 24 hane, mod 97
   let k = 0; for (const c of s.slice(4) + "2927" + s.slice(2, 4)) k = (k * 10 + +c) % 97; return k === 1;
 }
 
-async function panel(req, env, yol) {
+async function panel(req, env, yol, ctx) {
   const db = env.DB, t = cerez(req), post = req.method === "POST";
   const oturum = t && (await db.prepare("SELECT 1 FROM sessions WHERE hash = ? AND expires_at > ?").bind(await sha(t), Date.now()).first());
   if (!oturum) throw new Hata(401, "Giriş yap.");
   if (yol === "cikis" && post) { await db.prepare("DELETE FROM sessions WHERE hash = ?").bind(await sha(t)).run(); return json({ tamam: true }, 200, { "Set-Cookie": cerezYaz(req, "", 0) }); }
   if (yol === "veri" && !post) {
-    const { ayar, K, eksik, stok } = await yukle(db), { results } = await db.prepare("SELECT status, COUNT(*) n, SUM(total) t FROM orders GROUP BY status").all();
-    return json({ ayar, eksik, acik: K.acik, K, stok, sayilar: results, taslar: Object.keys(BONCUK).map((s) => ({ slug: s, ad: TAS[s] })), urunler: urunler.map((u) => ({ slug: u.slug, ad: u.name, ...(K.urun[u.slug] || { kurus: null, stok: null, gizli: false }) })) });
+    const { ayar, K, U, eksik, stok } = await yukle(db), { results } = await db.prepare("SELECT status, COUNT(*) n, SUM(total) t FROM orders GROUP BY status").all();
+    return json({ ayar, eksik, acik: K.acik, K, stok, sayilar: results, taslar: Object.keys(BONCUK).map((s) => ({ slug: s, ad: TAS[s] })), kategoriler,
+      urunler: Object.values(U).map((u) => ({ slug: u.slug, ad: u.name, kategori: u.category, taslar: JSON.parse(u.stones), cizim: u.art, boyut: u.size, etiket: u.badge, aciklama: u.note, oneCikan: !!u.featured, fotolar: JSON.parse(u.photos), ...K.urun[u.slug] })) });
   }
-  const yanit = (await raporYollari(req, env, yol, DURUMLAR)) || (await stokYollari(req, env, yol)); if (yanit) return yanit;
+  const yanit = (await raporYollari(req, env, yol, DURUMLAR)) || (await stokYollari(req, env, yol)) || (await urunYollari(req, env, yol, ctx)); if (yanit) return yanit;
   const eslesme = yol.match(/^siparis\/(\d{1,9})$/);
   if (eslesme) {
     const id = +eslesme[1], o = await db.prepare("SELECT * FROM orders WHERE id = ?").bind(id).first(); if (!o) throw new Hata(404, "Sipariş bulunamadı.");
@@ -150,14 +153,6 @@ async function panel(req, env, yol) {
       db.prepare("DELETE FROM bead_prices WHERE (stone, mm) IN (SELECT value->>0, value->>1 FROM json_each(?1))").bind(JSON.stringify(sil)),
     ]);
     return json({ tamam: true });
-  }
-  if (yol === "urunler" && post) {
-    const g = await govde(req, 60000), is = [];
-    for (const u of Array.isArray(g.urunler) ? g.urunler : []) {
-      if (!Object.hasOwn(URUN, u?.slug)) throw new Hata(422, "Bilinmeyen ürün."); const k = kurusOku(u.kurus, URUN[u.slug].name);
-      is.push(db.prepare("INSERT INTO products (slug, kurus, hidden) VALUES (?1, ?2, ?3) ON CONFLICT (slug) DO UPDATE SET kurus = ?2, hidden = ?3").bind(u.slug, k, u.gizli ? 1 : 0));
-    }
-    if (is.length) await db.batch(is); return json({ tamam: true });
   }
   if (yol === "ayarlar" && post) {
     const g = await govde(req), yeni = {};
@@ -189,14 +184,14 @@ async function panel(req, env, yol) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), yol = url.pathname;
-    if (!yol.startsWith("/api/")) return env.ASSETS.fetch(req);
+    if (!yol.startsWith("/api/")) return (await sayfaYaniti(req, env, ctx)) || env.ASSETS.fetch(req);
     try {
       if (!["GET", "POST"].includes(req.method)) throw new Hata(405, "Desteklenmeyen istek.");
       if (req.method === "POST" && req.headers.get("Origin") !== url.origin) throw new Hata(403, "Geçersiz kaynak.");
       if (yol === "/api/katalog" && req.method === "GET") return json((await yukle(env.DB)).K);
       if (yol === "/api/siparis") return req.method === "POST" ? await siparisVer(req, env, ctx) : await siparisGoster(req.headers.get("X-Siparis"), env);
       if (yol === "/api/panel/giris" && req.method === "POST") return await giris(req, env);
-      if (yol.startsWith("/api/panel/")) return await panel(req, env, yol.slice(11));
+      if (yol.startsWith("/api/panel/")) return await panel(req, env, yol.slice(11), ctx);
       throw new Hata(404, "Bulunamadı.");
     } catch (e) {
       if (e instanceof Hata) return json({ hata: e.message, ...e.ek }, e.status);

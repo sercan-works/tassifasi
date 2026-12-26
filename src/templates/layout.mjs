@@ -117,7 +117,7 @@ function footer(ctx) {
 </footer>`;
 }
 
-export function layout(ctx, { title, description, path, bodyClass = "", content, jsonld, flip = false, noindex = false, modules = [], scripts = [], styles = [], steps = null, data3d = ctx.data3d }) {
+export function layout(ctx, { title, description, image, path, bodyClass = "", content, jsonld, flip = false, noindex = false, modules = [], scripts = [], styles = [], steps = null, data3d = ctx.data3d }) {
   const fullTitle = title ? `${title} | ${ctx.site.name}` : `${ctx.site.name} — ${ctx.site.tagline}`;
   const desc = description || ctx.site.description;
   const url = ctx.site.url + path;
@@ -137,7 +137,7 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ""}
 <meta property="og:title" content="${fullTitle}">
 <meta property="og:description" content="${desc}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${ctx.site.url}/assets/img/brand/og-image.jpg">
+<meta property="og:image" content="${ctx.site.url}${image || "/assets/img/brand/og-image.jpg"}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/img/brand/icon-192.png" type="image/png">
@@ -157,7 +157,7 @@ ${styles.map((s) => html`<link rel="stylesheet" href="/assets/css/${s}?v=${ctx.v
     }
   })(document);
 </script>
-${jsonld ? raw(`<script type="application/ld+json">${JSON.stringify(jsonld)}</script>`) : ""}
+${jsonld ? raw(`<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script>`) : ""}
 </head>
 <body class="${bodyClass}">
 ${SPRITE}

@@ -35,37 +35,41 @@ export const SPRITE = raw(`<svg width="0" height="0" style="position:absolute" a
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
 </svg>`);
 
-export const artUrl = (p) => (p.images && p.images.length ? p.images[0] : `/assets/art/${p.slug}.svg`);
+/** Ürün: { slug, name, stones: [taş], category, art, images: [büyük], thumbs: [küçük], price, qty (null: stoğu sayılmıyor), … } */
+export const cizimUrl = ({ art, stones, slug }) => `/cizim/${art}/${stones.join("+")}/${slug}.svg`;
+export const artUrl = (p, big) => (big ? p.images : p.thumbs)[0] || cizimUrl(p);
+/** Az kalan ya da biten ürünün rozeti; stok bolsa ya da sayılmıyorsa boş. */
+export const stockNote = (p) => (p.qty === 0 ? "Tükendi" : p.qty != null && p.qty <= 3 ? `Son ${p.qty} adet` : "");
 export const stoneArtUrl = (s) => `/assets/art/tas-${s.slug}.svg`;
 
 export function productStoneLabel(ctx, p) {
   const cat = ctx.catBySlug[p.category];
-  if (p.stones) return `Set · ${p.stones.length} taş`;
-  return `${ctx.stoneBySlug[p.stone].name} · ${cat.name}`;
+  if (p.stones.length > 1) return `Set · ${p.stones.length} taş`;
+  return `${ctx.beadInfo[p.stones[0]].name} · ${cat.name}`;
 }
 
-/** Ürünün bağlı olduğu taş(lar)ın etiketleri: niyet, çakra ve burç birleşimi. */
+/** Ürünün bağlı olduğu taş(lar)ın etiketleri: niyet, çakra ve burç birleşimi. Yalnız atölyede olan taşların niyeti ve burcu yoktur. */
 export function productTags(ctx, p) {
-  const list = (p.stones || [p.stone]).map((s) => ctx.stoneBySlug[s]);
-  const uniq = (k) => [...new Set(list.flatMap((s) => s[k]))];
+  const list = p.stones.map((s) => ctx.beadInfo[s]);
+  const uniq = (k) => [...new Set(list.flatMap((s) => s[k] || []))];
   return { stones: list, intentions: uniq("intentions"), chakras: uniq("chakras"), zodiac: uniq("zodiac") };
 }
 
 export function productCard(ctx, p, { eager = false } = {}) {
   const t = productTags(ctx, p);
-  const tint = t.stones[0].palette.light;
+  const tint = t.stones[0].palette.light, stock = stockNote(p);
   return html`<article class="card" data-product data-slug="${p.slug}" data-cat="${p.category}" data-niyet="${t.intentions.join(" ")}" data-cakra="${t.chakras.join(" ")}" data-burc="${t.zodiac.join(" ")}" data-tas="${t.stones.map((s) => s.slug).join(" ")}" data-price="${p.price ?? ""}" data-name="${p.name.toLocaleLowerCase("tr")}" data-order="${p._order}">
-  <a class="card__media${p.images?.length ? " has-photo" : ""}" href="/urun/${p.slug}/" style="--tint:${tint}" tabindex="-1" aria-hidden="true">
+  <a class="card__media${p.images.length ? " has-photo" : ""}" href="/urun/${p.slug}/" style="--tint:${tint}" tabindex="-1" aria-hidden="true">
     <img src="${artUrl(p)}" alt="" width="240" height="240" ${eager ? "" : raw('loading="lazy"')} decoding="async">
     ${p.badge ? html`<span class="badge">${p.badge}</span>` : ""}
-    ${p.stock === "az" ? html`<span class="badge badge--soft">Son birkaç adet</span>` : ""}
+    ${stock ? html`<span class="badge badge--soft">${stock}</span>` : ""}
   </a>
   <div class="card__body">
     <p class="card__meta">${productStoneLabel(ctx, p)}</p>
     <h3 class="card__title"><a href="/urun/${p.slug}/">${p.name}</a></h3>
     <div class="card__row">
       <span class="price">${money(p.price)}</span>
-      <button class="card__add" type="button" data-add data-slug="${p.slug}" data-name="${p.name}" data-price="${p.price ?? ""}" data-img="${artUrl(p)}" aria-label="${p.name} — listeye ekle">${icon("plus")}<span>Listeye ekle</span></button>
+      <button class="card__add" type="button" data-add data-slug="${p.slug}" data-name="${p.name}" data-price="${p.price ?? ""}" data-img="${artUrl(p)}" aria-label="${p.name} — listeye ekle"${p.qty === 0 ? raw(" disabled") : ""}>${icon("plus")}<span>${p.qty === 0 ? "Tükendi" : "Listeye ekle"}</span></button>
     </div>
   </div>
 </article>`;

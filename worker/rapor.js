@@ -32,7 +32,7 @@ async function rapor(q, db) {
     d(`SELECT o.channel kanal, ${TOPLAM} ${SATIS} GROUP BY o.channel ORDER BY ciro DESC`),
     db.prepare(`SELECT substr(${GUNU}, 1, 7) ay, ${TOPLAM} ${SATIS} GROUP BY 1`).bind(gunOku(ilkAy), Date.now() + 1)]);
   const ayli = Object.fromEntries(aylar.results.map((r) => [r.ay, r]));
-  return json({ toplam: t.results[0], alim: alim.results[0], stokFarki: fark.results[0].tutar, urunler: urunler.results, taslar: taslar.results.map((r) => ({ ...r, ad: kalemAdi(r.key) || r.key })), kanallar: kanallar.results,
+  return json({ toplam: t.results[0], alim: alim.results[0], stokFarki: fark.results[0].tutar, urunler: urunler.results, taslar: taslar.results.map((r) => ({ ...r, ad: kalemAdi(r.key, {}) || r.key })), kanallar: kanallar.results,
     aylar: Array.from({ length: 12 }, (_, i) => { const ay = ayBasi(ilkAy, i).slice(0, 7), r = ayli[ay]; return { ay, ciro: r?.ciro || 0, maliyet: r?.maliyet || 0, belirsiz: r?.belirsiz || 0 }; }) });
 }
 

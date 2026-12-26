@@ -3,12 +3,13 @@ import { D, $, api, tazele, bildir, dene, el, ikon } from "./panel/ortak.js";
 import { ozet, rapor } from "./panel/ozet.js";
 import { siparisler, detay, kargo, musteriler, satisYeni } from "./panel/satis.js";
 import { stok, kritikler, alimlar, alimYeni, alimDetay } from "./panel/stok.js";
-import { urunler, boncuk, ayarlar } from "./panel/katalog.js";
+import { boncuk, ayarlar } from "./panel/katalog.js";
+import { urunler, urunFormu } from "./panel/urun.js";
 
 const main = $("[data-main]"), kabuk = $("[data-kabuk]"), giris = $("[data-giris]");
 /* [adres kalıbı, sayfa, menüde yanan öğe] */
 const YOLLAR = [[/^$/, ozet, ""], [/^rapor(?:\/(.+))?$/, rapor, "rapor"], [/^siparisler(?:\/(.+))?$/, siparisler, "siparisler"], [/^siparis-(\d{1,9})$/, detay, "siparisler"], [/^satis-yeni$/, satisYeni, "siparisler"], [/^kargo$/, kargo, "kargo"], [/^musteriler$/, musteriler, "musteriler"],
-  [/^stok(?:\/(boncuk|urun|metal|kritik))?$/, stok, "stok"], [/^alimlar$/, alimlar, "alimlar"], [/^alim-yeni$/, alimYeni, "alimlar"], [/^alim-(\d{1,9})$/, alimDetay, "alimlar"], [/^urunler$/, urunler, "urunler"], [/^boncuk$/, boncuk, "boncuk"], [/^ayarlar$/, ayarlar, "ayarlar"]];
+  [/^stok(?:\/(boncuk|urun|metal|kritik))?$/, stok, "stok"], [/^alimlar$/, alimlar, "alimlar"], [/^alim-yeni$/, alimYeni, "alimlar"], [/^alim-(\d{1,9})$/, alimDetay, "alimlar"], [/^urunler$/, urunler, "urunler"], [/^urun-yeni$/, () => urunFormu(), "urunler"], [/^urun\/([a-z0-9-]+)$/, urunFormu, "urunler"], [/^boncuk$/, boncuk, "boncuk"], [/^ayarlar$/, ayarlar, "ayarlar"]];
 let sira = 0, simdiki = null;
 
 const menuKapat = () => { document.body.classList.remove("menu-acik"); $("[data-menu]").setAttribute("aria-expanded", "false"); };

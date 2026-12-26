@@ -1,5 +1,5 @@
 {
-  // Taş Şifası — statik sayfalar (dist/) + mağaza API'si (worker/, yalnız /api/*) + D1 veritabanı.
+  // Taş Şifası — statik sayfalar (dist/) + Worker (mağaza API'si ve ürün gösteren sayfalar) + D1 veritabanı + R2 (ürün fotoğrafları).
   // Cloudflare Workers Builds her push'ta "node build.mjs" ile dist/ üretir, ardından "npx wrangler deploy" ile yayınlar.
   // Şema değişikliği yayınla birlikte uygulanmaz: önce "npx wrangler d1 migrations apply tassifasi --remote".
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -9,13 +9,14 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": ["/api/*", "/", "/koleksiyon*", "/tas-rehberi*", "/urun/*", "/foto/*", "/cizim/*", "/data/products.json", "/sitemap.xml"],
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "tassifasi", "database_id": "04f03e67-a0a1-4fdc-996c-6b59d0e7f07f" }
   ],
+  "r2_buckets": [{ "binding": "FOTO", "bucket_name": "tassifasi-urunler" }],
   // Yeni sipariş bildirimi. Alıcı panelden ayarlanır ve Cloudflare'de doğrulanmış olmalıdır (Email Routing > Destination addresses).
   "send_email": [{ "name": "EPOSTA", "allowed_sender_addresses": ["siparis@tassifasi.com"] }],
   "workers_dev": true,

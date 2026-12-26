@@ -55,13 +55,13 @@ export function stok(arg = "") {
   };
 }
 
-/** Sayım, maliyet düzeltmesi ve açılış stoğu. s yoksa yeni kart açılır. */
-function duzelt(s) {
-  const b = birimMaliyet(s), sec = s ? null : kalemSecici((k) => { if (k) esik.value = varsayilanEsik(k); }), sayi = el("input", { inputMode: "numeric", value: s ? s.qty : "", autocomplete: "off" }), maliyet = tutar("maliyet", null), esik = el("input", { inputMode: "numeric", value: s ? s.threshold : 20, autocomplete: "off" }), not = el("input", { maxLength: 200, placeholder: s ? "sayım, kırık, yanlış giriş" : "isteğe bağlı" });
+/** Sayım, maliyet düzeltmesi ve açılış stoğu. s yoksa yeni kart açılır; hazir verilirse kalem sorulmaz. */
+export function duzelt(s, hazir) {
+  const b = birimMaliyet(s), sec = s || hazir ? null : kalemSecici((k) => { if (k) esik.value = varsayilanEsik(k); }), sayi = el("input", { inputMode: "numeric", value: s ? s.qty : "", autocomplete: "off" }), maliyet = tutar("maliyet", null), esik = el("input", { inputMode: "numeric", value: s ? s.threshold : hazir ? varsayilanEsik(hazir) : 20, autocomplete: "off" }), not = el("input", { maxLength: 200, placeholder: s ? "sayım, kırık, yanlış giriş" : "isteğe bağlı" });
   if (b != null) maliyet.placeholder = `${(b / 100).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} (aynı kalsın)`;
-  const d = pencere(s ? s.ad : "Açılış stoğu", (kapat) => el("form", {
+  const d = pencere(s ? s.ad : hazir ? `Açılış stoğu: ${kalemAdi(hazir)}` : "Açılış stoğu", (kapat) => el("form", {
     className: "pencere__form", onsubmit: dene(async () => {
-      const key = s ? s.key : sec.deger(); if (!key) throw new Error("Kalemi seç."); if (!s && D.V.stok[key]) throw new Error("Bu kalemin stok kartı zaten var. Listeden Düzelt'e bas.");
+      const key = s ? s.key : hazir || sec.deger(); if (!key) throw new Error("Kalemi seç."); if (!s && D.V.stok[key]) throw new Error("Bu kalemin stok kartı zaten var. Listeden Düzelt'e bas.");
       const n = okuSayi(sayi, "Adet"), m = oku(maliyet, true); if (!s && n && m == null) { maliyet.focus(); throw new Error("Birim maliyeti yaz."); }
       await api("sayim", { key, eski: s ? s.qty : null, adet: n, deger: m == null || !n ? null : m * n, esik: okuSayi(esik, "Kritik eşik"), not: not.value }); kapat(); await tazele(); bildir("Kaydedildi"); git(location.hash.slice(1));
     }),

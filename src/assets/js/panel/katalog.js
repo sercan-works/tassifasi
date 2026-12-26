@@ -1,31 +1,19 @@
-// Satış fiyatları (ürün ve boncuk) ve ayarlar.
-import { D, api, el, form, kart, tablo, uyari, dugme, baglanti, arama, bildir, dene, tutar, oku, sessiz, yaz, adet, yuzde, tlYuvarla, kaydetCubugu } from "./ortak.js";
+// Boncuk fiyatları ve ayarlar. Ürünler urun.js içindedir.
+import { D, api, el, form, kart, dugme, arama, bildir, dene, tutar, oku, sessiz, yaz, yuzde, tlYuvarla, kaydetCubugu } from "./ortak.js";
 import { MM } from "../fiyat.js";
 import { BICIMLER } from "../bicim.js";
-import { urunAnahtari, boncukAnahtari, birimMaliyet, marj, onerilenFiyat } from "../maliyet.js";
+import { boncukAnahtari, birimMaliyet, marj, onerilenFiyat } from "../maliyet.js";
 
-const maliyet = (key) => birimMaliyet(D.V.stok[key]), yenile = () => dispatchEvent(new HashChangeEvent("hashchange"));
+const maliyet = (key) => birimMaliyet(D.V.stok[key]);
+export const yenile = () => dispatchEvent(new HashChangeEvent("hashchange"));
 /** "Maliyetin katı" aracı: yalnız boş alanları doldurur. alanlar(): [input, maliyet] listesi */
-function fiyatAraci(alanlar) {
+export function fiyatAraci(alanlar) {
   const kat = el("input", { value: "3", inputMode: "decimal", attrs: { "aria-label": "Maliyetin kaç katı" } });
   return el("div", { className: "arac" }, el("span", { textContent: "Boş satış fiyatlarını maliyetin" }), kat, el("span", { textContent: "katıyla" }), dugme("Doldur", () => {
     const k = +kat.value.replace(",", "."); if (!(k >= 1 && k <= 50)) { kat.focus(); return bildir("1 ile 50 arasında bir kat yaz.", true); }
     const l = alanlar().filter(([i, m]) => m && !i.value.trim()); l.forEach(([i, m]) => { i.value = yaz(onerilenFiyat(m, k)); i.dispatchEvent(new Event("input", { bubbles: true })); });
     bildir(l.length ? `${l.length} fiyat dolduruldu, 50 kuruşa yuvarlandı. Kaydetmeyi unutma.` : "Maliyeti belli, fiyatı boş alan yok.", !l.length);
   }, { tur: "pbtn--bos" }));
-}
-
-export function urunler() {
-  const r = D.V.urunler.map((u) => {
-    const key = urunAnahtari(u.slug), m = maliyet(key), s = D.V.stok[key], f = tutar("", u.kurus, `${u.ad} fiyatı`), g = el("input", { type: "checkbox", checked: !u.gizli, attrs: { "aria-label": `${u.ad} sitede görünsün` } }), k = el("td", { className: "sag" }), goster = () => { const v = sessiz(() => oku(f)); k.textContent = v && m != null ? yuzde(marj(v, m)) : "–"; };
-    f.addEventListener("input", goster); goster();
-    return { u, f, g, m, tr: el("tr", {}, el("td", {}, el("a", { href: `/urun/${u.slug}/`, target: "_blank", textContent: u.ad })), el("td", { className: "sag", textContent: m == null ? "–" : tlYuvarla(m) }), el("td", {}, f), k, el("td", { className: "sag" }, s ? el("b", { className: s.qty ? (s.qty <= s.threshold ? "az" : "") : "yok", textContent: s.qty ? adet(s.qty) : "Tükendi" }) : el("span", { className: "soluk", textContent: "sayılmıyor" })), el("td", {}, g)) };
-  });
-  return {
-    baslik: "Ürünler", eylem: baglanti("Mal alımı", "alim-yeni", { ikon: "arti", tur: "pbtn--bos" }),
-    icerik: [el("form", form(() => api("urunler", { urunler: r.map(({ u, f, g }) => ({ slug: u.slug, kurus: oku(f), gizli: !g.checked })) }), yenile),
-      kart({ alt: "Fiyatı boş ürün sitede “Fiyat sorunuz” görünür. Maliyet ve stok, mal alımından ve açılış stoğundan gelir.", baslik: "Satış fiyatları", eylem: fiyatAraci(() => r.map((x) => [x.f, x.m])), duz: true }, tablo(["Ürün", { ad: "Maliyet", sag: true }, "Satış fiyatı (₺)", { ad: "Marj", sag: true }, { ad: "Stok", sag: true }, "Sitede"], r.map((x) => x.tr))), kaydetCubugu())],
-  };
 }
 
 export function boncuk() {

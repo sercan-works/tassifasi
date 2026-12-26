@@ -1,18 +1,18 @@
 # Taş Şifası — tassifasi.com
 
-Doğal taşlar ve kristaller için vitrin sitesi. Siparişler şimdilik **WhatsApp** üzerinden alınır:
+Doğal taşlar ve kristaller için mağaza sitesi. Satış anahtarı kapalıyken siparişler **WhatsApp** üzerinden alınır:
 ziyaretçi ürünleri “Sipariş listem”e ekler, liste tek dokunuşla hazır bir WhatsApp mesajına dönüşür.
 
 - **Bağımlılık yok.** Yalnızca Node.js (20+) ile derlenir; npm paketi kurulmaz.
 - **Animasyonlar:** GSAP 3.15 (ScrollTrigger, SplitText, DrawSVG, Flip), `src/assets/vendor/gsap` içinde.
-- **Yayın:** Cloudflare Workers (statik dosyalar). Repo Cloudflare'e bağlıdır: `main` dalına her push'ta
+- **Yayın:** Cloudflare Workers (statik dosyalar + Worker), D1 veritabanı ve R2 fotoğraf deposu. Repo Cloudflare'e bağlıdır: `main` dalına her push'ta
   Cloudflare `node build.mjs` ile siteyi derler ve `npx wrangler deploy` ile `tassifasi` Worker'ına yayınlar.
 
 ## Çalıştırma
 
 ```bash
-npm run dev     # derler, http://localhost:4321 adresinde açar, değişiklikleri izler
-npm run build   # yalnızca dist/ klasörünü üretir
+npm run dev     # derler, Worker'ı yerel veritabanıyla http://localhost:8787 adresinde açar, değişiklikleri izler
+npm run build   # yalnızca dist/ klasörünü üretir (ürün gösteren sayfalar burada değildir, onları Worker üretir)
 npm test        # hesaplar, kesim ölçüleri, JS sözdizimi, mağaza ve stok (mağaza testleri Node 22.5+ ister, eskisinde atlanır)
 ```
 
@@ -22,43 +22,30 @@ npm test        # hesaplar, kesim ölçüleri, JS sözdizimi, mağaza ve stok (m
 src/
   data/
     site.json        İletişim: WhatsApp, Instagram, şehir, site adresi
-    products.json    Ürünler (ad, taş, kategori, fiyat, boyut, rozet, stok, açıklama)
     stones.json      Taş rehberi (anlamı, çakra, burç, niyet, bakım, illüstrasyon renkleri)
-    taxonomy.json    Kategoriler, niyetler, çakralar, burçlar
+    taxonomy.json    Kategoriler (ve kapak çizimleri), niyetler, çakralar, burçlar
     calc.json        Burç/sayı/niyet eşleşmeleri, rehberdeki taşların atölye ayarları
     atolye-taslari.json  Yalnız atölyede kullanılan taşlar (rehber sayfası yok)
-  templates/         Sayfa şablonları (JS şablon dizgeleri)
-  lib/art.mjs        Ürün illüstrasyonu üreteci (gerçek fotoğraf yokken kullanılır)
+  templates/         Sayfa şablonları (JS şablon dizgeleri); hem derleyici hem Worker kullanır
+  lib/ctx.mjs        Şablonların ortak verisi
+  lib/art.mjs        Ürün çizimi üreteci (fotoğraf yokken kullanılır)
   lib/emblem.mjs     Ana sayfadaki animasyonlu amblem
   assets/            CSS, JS, fontlar, logo dosyaları, GSAP
-build.mjs            Derleyici + geliştirme sunucusu
-wrangler.jsonc       Worker ayarları (dist/ statik dosya olarak sunulur, 404 sayfası, sondaki /)
+build.mjs            Derleyici (sabit sayfalar ve dosyalar)
+worker/              Ürün gösteren sayfalar, mağaza ve panel API'si
+migrations/          Veritabanı şeması
+wrangler.jsonc       Worker ayarları (hangi yolların Worker'a gittiği, D1, R2, 404 sayfası, sondaki /)
 ```
 
 ## Sık yapılan değişiklikler
 
-**Fiyat / stok / ürün eklemek:** `src/data/products.json`.
+**Ürün, fotoğraf, fiyat, stok:** Panel → Ürünler. Kaydedilen değişiklik sitede hemen görünür, yayın gerekmez.
 
-```json
-{ "slug": "ametist-bileklik", "name": "Ametist Bileklik · 8 mm", "stone": "ametist",
-  "category": "bileklikler", "art": "bileklik", "price": 420, "size": "8 mm boncuk",
-  "badge": "Yeni", "featured": true, "stock": "var", "note": "Kısa açıklama" }
-```
-
-- `price: null` yazarsanız “Fiyat sorunuz” görünür.
-- `stock`: `"var"` ya da `"az"` (“Son birkaç adet” rozeti).
-- `featured: true` olanlar ana sayfadaki “Öne çıkan taşlar”da çıkar.
-- Set ürünlerde `stone` yerine `"stones": ["ametist", "pembe-kuvars"]` kullanılır.
-- `art`: `ham`, `kule`, `yuvarlanmis`, `bileklik`, `kolye`, `kure`, `kalp`, `cubuk`, `set`.
-
-**Gerçek ürün fotoğrafı eklemek:** fotoğrafı `src/assets/img/urunler/` içine koyun (kare, en az 1000 px,
-`.webp` önerilir) ve ürüne ekleyin:
-
-```json
-"images": ["/assets/img/urunler/ametist-bileklik-1.webp", "/assets/img/urunler/ametist-bileklik-2.webp"]
-```
-
-Fotoğraf varsa illüstrasyonun yerine geçer, “görsel temsilidir” notu kalkar; birden çok fotoğrafta küçük görseller çıkar.
+- “Ürün ekle”: ad, kategori, taş(lar), boyut, açıklama, etiket, fiyat ve en çok 8 fotoğraf. İlk fotoğraf kapaktır.
+- Ürünün adresi (`/urun/…/`) ilk addan türer ve ad değişse de aynı kalır. Silinen ürünün adresi yeniden kullanılmaz.
+- Çakra, niyet, burç ve bakım bilgisi seçilen taştan gelir (`stones.json`, `atolye-taslari.json`). Birden çok taş seçilen ürün set sayılır.
+- Fotoğrafı olmayan ürün, seçilen çizimle görünür. Fiyatı boş ürün “Fiyat sorunuz” yazar.
+- Yeni kategori eklemek panelden yapılmaz: `src/data/taxonomy.json`.
 
 **Telefon, Instagram, adres:** `src/data/site.json`.
 
@@ -85,9 +72,10 @@ Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derl
 
 ## Mağaza
 
-- Statik sayfalar `dist/`ten, `/api/*` `worker/index.js`'ten gelir; veriler D1 veritabanında (`migrations/`). Tutarlar kuruştur.
+- Sabit sayfalar `dist/`ten gelir. Ana sayfa, `/koleksiyon/`, `/urun/*`, `/tas-rehberi/`, site haritası ve `/data/products.json` her istekte `worker/sayfa.js` içinde, aynı şablonlarla üretilir. `/api/*` `worker/index.js`'ten gelir.
+- Veriler D1 veritabanında (`migrations/`), tutarlar kuruştur. Ürün fotoğrafları R2'de (`tassifasi-urunler`): tarayıcı her fotoğrafı iki boy JPEG'e çevirip yükler (`b/` ürün sayfası, `k/` kart), site `/foto/…` adresinden sunar.
 - **Panel:** `/panel/`. Genel bakış, kâr raporu, siparişler, kargo, müşteriler, stok, mal alımı, ürün ve boncuk fiyatları, ayarlar.
-  Arayüz `src/assets/js/panel.js` ve `src/assets/js/panel/`, stil `src/assets/css/panel.css`, sunucu `worker/` (`index.js` yollar ve siparişler, `stok.js` stok ve alım, `rapor.js` listeler ve raporlar).
+  Arayüz `src/assets/js/panel.js` ve `src/assets/js/panel/`, stil `src/assets/css/panel.css`, sunucu `worker/` (`index.js` yollar ve siparişler, `stok.js` stok ve alım, `urun.js` ürün ve fotoğraf, `rapor.js` listeler ve raporlar).
 - **Satış anahtarı:** Panel → Ayarlar → “Siteden satış açık”. Kapalıyken site WhatsApp listesiyle çalışır. IBAN, satıcı bilgileri ve kargo ücreti dolmadan açılmaz.
 - Bileklik fiyatı `src/assets/js/fiyat.js` içindedir; tarayıcı ve sunucu aynı kodu kullanır, kesin tutarı sunucu hesaplar.
 - Boncuk fiyatı yuvarlak kesim içindir; öteki kesimler Ayarlar → “Kesim farkları (%)” ile hesaplanır. Farkı boş kesim satışa kapalıdır.
@@ -95,8 +83,6 @@ Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derl
 - Ödeme havale/EFT'dir; panelden “Ödeme geldi” ile onaylanır.
 - Yeni siparişte satıcıya e-posta gider (`worker/eposta.js`, gönderen `siparis@tassifasi.com`). Alıcı panelden ayarlanır, Cloudflare'de doğrulanmış olmalıdır. Müşteriye e-posta gönderilmez.
 - Panel şifresi veritabanında yalnız SHA-256 özetiyle durur (`settings.panel_hash`); bu yüzden uzun ve rastgele olmalıdır.
-- Yeni ürün eklemek ve ad/görsel değiştirmek hâlâ `products.json` üzerindendir.
-- Yerelde: `npm run dev:magaza` (http://localhost:8787, yerel veritabanı).
 - Şema değişikliği yayınla gelmez: önce `npx wrangler d1 migrations apply tassifasi --remote`.
 
 ### Stok, maliyet ve kâr

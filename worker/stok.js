@@ -3,7 +3,7 @@
 import { tasarimCoz, METALLER } from "../src/assets/js/fiyat.js";
 import { BICIM } from "../src/assets/js/bicim.js";
 import { urunAnahtari, tasarimParcalari, masrafDagit, varsayilanEsik } from "../src/assets/js/maliyet.js";
-import { Hata, json, govde, metin, sayiOku, istekOku, gunOku, gunYaz, kalemAdi, yukle, no, TAS, URUN, KANALLAR, GUN } from "./ortak.js";
+import { Hata, json, govde, metin, sayiOku, istekOku, gunOku, gunYaz, kalemAdi, urunAdlari, yukle, no, TAS, KANALLAR, GUN } from "./ortak.js";
 
 /* Bakiyeye hareketleri işler. m: key, d (adet), v (tutar) sütunlu alt sorgu */
 const ISLE = (m) => `UPDATE stock SET qty = qty + m.d, value = value + m.v, unit_cost = CASE WHEN qty + m.d > 0 THEN (value + m.v) * 1.0 / (qty + m.d) ELSE unit_cost END, updated_at = ?1 FROM (${m}) m WHERE m.key = stock.key`;
@@ -17,9 +17,9 @@ export function bileklikKalemi(kod, t, unit, qty) {
   return { kind: "bileklik", ref: kod, title: "Özel tasarım bileklik", detail, unit, qty, parca: tasarimParcalari(t) };
 }
 /** Sayılan kalemlerden stoğu yetmeyenler: [{ ad, var, gerek }] */
-export function yetmeyenler(kalemler, stok) {
+export function yetmeyenler(kalemler, stok, U) {
   const gerek = {}; for (const k of kalemler) for (const [key, n] of Object.entries(k.parca)) gerek[key] = (gerek[key] || 0) + n * k.qty;
-  return Object.entries(gerek).filter(([k, n]) => stok[k] && stok[k].qty < n).map(([k, n]) => ({ ad: kalemAdi(k), var: stok[k].qty, gerek: n }));
+  return Object.entries(gerek).filter(([k, n]) => stok[k] && stok[k].qty < n).map(([k, n]) => ({ ad: kalemAdi(k, U), var: stok[k].qty, gerek: n }));
 }
 /**
  * Siparişi, kalemlerini, stok düşümünü ve satır maliyetini tek işlemde yazan sorgular.
@@ -60,15 +60,15 @@ async function satisEkle(req, db) {
   if (!Array.isArray(g.kalemler) || !g.kalemler.length || g.kalemler.length > 30) throw new Hata(422, "En az bir satır ekle.");
   const ad = metin(g.ad, 80); if (ad.length < 2) throw new Hata(422, "Müşterinin adını yaz.");
   const simdi = Date.now(), gun = gunOku(g.tarih, "Satış tarihi"), bugun = gunOku(gunYaz(simdi)); if (gun > bugun) throw new Hata(422, "Satış tarihi ileri bir gün olamaz.");
-  const tarih = gun === bugun ? simdi : gun + GUN / 2, { ayar, K, stok } = await yukle(db);
+  const tarih = gun === bugun ? simdi : gun + GUN / 2, { ayar, K, U, stok } = await yukle(db);
   const kalemler = g.kalemler.map((x) => {
     const qty = sayiOku(x?.adet, "Adet", { min: 1, max: 9999 }), unit = sayiOku(x.birim, "Satış fiyatı", { max: 100000000 });
     if (x.tur === "bileklik") { const t = tasarimCoz(x.tasarim, K); if (!t) throw new Hata(422, "Atölye bağlantısı okunamadı. Tasarım tamamlanmış olmalı; adresi atölyeden yeniden kopyala."); return bileklikKalemi(x.tasarim, t, unit, qty); }
-    const key = x.tur === "urun" ? urunAnahtari(x.slug) : String(x.key), isim = kalemAdi(key); if (!isim) throw new Hata(422, "Satılan ürünü seç.");
-    if (x.tur === "urun") return { kind: "urun", ref: x.slug, title: isim, detail: URUN[x.slug].size || "", unit, qty, parca: { [key]: 1 } };
+    const key = x.tur === "urun" ? urunAnahtari(x.slug) : String(x.key), isim = kalemAdi(key, U); if (!isim) throw new Hata(422, "Satılan ürünü seç.");
+    if (x.tur === "urun") return { kind: "urun", ref: x.slug, title: isim, detail: U[x.slug].size, unit, qty, parca: { [key]: 1 } };
     return { kind: "boncuk", ref: key, title: isim, detail: "", unit, qty, parca: { [key]: 1 } };
   });
-  const eksik = yetmeyenler(kalemler, stok); if (eksik.length) throw new Hata(409, `Stok yetmiyor. ${eksik.map((e) => `${e.ad}: stokta ${e.var}, gereken ${e.gerek}`).join("; ")}. Elinde varsa önce Stok sayfasından düzelt.`);
+  const eksik = yetmeyenler(kalemler, stok, U); if (eksik.length) throw new Hata(409, `Stok yetmiyor. ${eksik.map((e) => `${e.ad}: stokta ${e.var}, gereken ${e.gerek}`).join("; ")}. Elinde varsa önce Stok sayfasından düzelt.`);
   const ara = kalemler.reduce((a, k) => a + k.unit * k.qty, 0), kargo = sayiOku(g.kargo ?? 0, "Kargo ücreti", { max: 10000000 });
   let tel = metin(g.tel, 24); const t = tel.replace(/\D/g, "").replace(/^(90|0)(?=5\d{9}$)/, ""); if (/^5\d{9}$/.test(t)) tel = `0${t}`;
   const token = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -83,8 +83,8 @@ async function alimEkle(req, db) {
   const g = await govde(req, 60000), istek = istekOku(g.istek), eski = await db.prepare("SELECT id FROM purchases WHERE request_id = ?").bind(istek).first(); if (eski) return json({ id: eski.id });
   if (!Array.isArray(g.satirlar) || !g.satirlar.length || g.satirlar.length > 100) throw new Hata(422, "En az bir satır ekle.");
   const simdi = Date.now(); if (gunOku(g.gun, "Alım tarihi") > simdi) throw new Hata(422, "Alım tarihi ileri bir gün olamaz.");
-  const satirlar = g.satirlar.map((x) => {
-    const ad = kalemAdi(String(x?.key)); if (!ad) throw new Hata(422, "Her satırda alınan malı seç.");
+  const U = await urunAdlari(db), satirlar = g.satirlar.map((x) => {
+    const ad = kalemAdi(String(x?.key), U); if (!ad) throw new Hata(422, "Her satırda alınan malı seç.");
     const paket = sayiOku(x.paket, `${ad}, miktar`, { min: 1, max: 100000 }), ici = sayiOku(x.ici, `${ad}, dizideki adet`, { min: 1, max: 10000 }), tutar = sayiOku(x.tutar, `${ad}, tutar`);
     return { key: x.key, paket, ici, adet: sayiOku(paket * ici, `${ad}, adet`, { min: 1, max: 1000000 }), tutar };
   });
@@ -117,7 +117,7 @@ async function alimSil(id, db) {
 
 /* ───────── Sayım ve maliyet düzeltmesi ───────── */
 async function sayim(req, db) {
-  const g = await govde(req), key = String(g.key), ad = kalemAdi(key); if (!ad) throw new Hata(422, "Kalemi seç.");
+  const g = await govde(req), key = String(g.key), ad = kalemAdi(key, await urunAdlari(db)); if (!ad) throw new Hata(422, "Kalemi seç.");
   const adet = sayiOku(g.adet, "Adet", { max: 1000000 }), esik = sayiOku(g.esik ?? varsayilanEsik(key), "Kritik eşik", { max: 100000 }), not = metin(g.not, 200), simdi = Date.now();
   const toplam = g.deger == null ? null : sayiOku(g.deger, "Maliyet"), s = await db.prepare("SELECT qty, value, unit_cost FROM stock WHERE key = ?").bind(key).first();
   if ((s?.qty ?? null) !== (g.eski ?? null)) throw new Hata(409, s ? "Stok bu arada değişti. Sayfayı yenileyip yeniden dene." : "Bu kalemin stok kartı yok.");
@@ -151,18 +151,18 @@ export async function stokYollari(req, env, yol) {
   }
   if (yol === "hareketler" && !post) {
     const once = +q.get("once") || Number.MAX_SAFE_INTEGER, key = q.get("key");
-    const { results } = await db.prepare(`SELECT id, key, delta, value, reason, order_id, purchase_id, note, created_at FROM stock_moves WHERE id < ?1 ${key ? "AND key = ?2" : ""} ORDER BY id DESC LIMIT 60`).bind(...(key ? [once, key] : [once])).all();
-    return json({ hareketler: results.map((m) => ({ ...m, ad: kalemAdi(m.key) || m.key, no: m.order_id && no(m.order_id) })) });
+    const { results } = await db.prepare(`SELECT id, key, delta, value, reason, order_id, purchase_id, note, created_at FROM stock_moves WHERE id < ?1 ${key ? "AND key = ?2" : ""} ORDER BY id DESC LIMIT 60`).bind(...(key ? [once, key] : [once])).all(), U = await urunAdlari(db, true);
+    return json({ hareketler: results.map((m) => ({ ...m, ad: kalemAdi(m.key, U) || m.key, no: m.order_id && no(m.order_id) })) });
   }
   if (yol === "alimlar" && !post) {
     const once = +q.get("once") || Number.MAX_SAFE_INTEGER;
-    const { results } = await db.prepare("SELECT id, supplier, day, goods, extra, total, note, cancelled_at, (SELECT json_group_array(key) FROM purchase_lines WHERE purchase_id = purchases.id) keys FROM purchases WHERE id < ? ORDER BY id DESC LIMIT 50").bind(once).all();
-    return json({ alimlar: results.map(({ keys, ...a }) => ({ ...a, mallar: JSON.parse(keys).map((k) => kalemAdi(k) || k) })) });
+    const { results } = await db.prepare("SELECT id, supplier, day, goods, extra, total, note, cancelled_at, (SELECT json_group_array(key) FROM purchase_lines WHERE purchase_id = purchases.id) keys FROM purchases WHERE id < ? ORDER BY id DESC LIMIT 50").bind(once).all(), U = await urunAdlari(db, true);
+    return json({ alimlar: results.map(({ keys, ...a }) => ({ ...a, mallar: JSON.parse(keys).map((k) => kalemAdi(k, U) || k) })) });
   }
   const m = yol.match(/^alim\/(\d{1,9})(\/sil)?$/);
   if (m && post && m[2]) { await govde(req, 2000); return alimSil(+m[1], db); }
   if (m && !post && !m[2]) {
     const a = await db.prepare("SELECT id, supplier, day, goods, extra, total, note, created_at, cancelled_at FROM purchases WHERE id = ?").bind(+m[1]).first(); if (!a) throw new Hata(404, "Alım bulunamadı.");
-    const { results } = await db.prepare("SELECT key, packs, per, qty, amount, cost FROM purchase_lines WHERE purchase_id = ? ORDER BY id").bind(a.id).all(); return json({ ...a, satirlar: results.map((s) => ({ ...s, ad: kalemAdi(s.key) || s.key })) });
+    const { results } = await db.prepare("SELECT key, packs, per, qty, amount, cost FROM purchase_lines WHERE purchase_id = ? ORDER BY id").bind(a.id).all(), U = await urunAdlari(db, true); return json({ ...a, satirlar: results.map((s) => ({ ...s, ad: kalemAdi(s.key, U) || s.key })) });
   }
 }

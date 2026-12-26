@@ -14,7 +14,7 @@ export const KANAL = { site: "Site", whatsapp: "WhatsApp", instagram: "Instagram
 export const HAREKET = { acilis: "Açılış stoğu", alis: "Mal alımı", alis_iptal: "Alım silindi", satis: "Satış", iade: "İptal / iade", fire: "Fire", sayim: "Düzeltme" };
 
 export async function api(yol, veri) {
-  const r = await fetch(`/api/panel/${yol}`, veri === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(veri) }), j = await r.json().catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  const r = await fetch(`/api/panel/${yol}`, veri === undefined ? {} : veri instanceof FormData ? { method: "POST", body: veri } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(veri) }), j = await r.json().catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
   if (r.status === 401 && yol !== "giris") D.girisEkrani(); if (!r.ok) throw new Error(j.hata); return j;
 }
 export async function tazele() { D.V = await api("veri"); D.sayac(); }

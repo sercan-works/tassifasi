@@ -25,7 +25,7 @@ export function guidePage(ctx) {
     </div>
     <div class="stone-grid" data-guide-grid>
       ${ctx.stones.map((s) => {
-        const count = ctx.products.filter((p) => (p.stones || [p.stone]).includes(s.slug)).length;
+        const count = ctx.products.filter((p) => p.stones.includes(s.slug)).length;
         return html`<article class="stone" id="${s.slug}" data-stone data-cakra="${s.chakras.join(" ")}" data-name="${s.name.toLocaleLowerCase("tr")} ${s.mineral.toLocaleLowerCase("tr")}" style="--tint:${s.palette.light}">
           <div class="stone__media"><img src="${stoneArtUrl(s)}" alt="${s.name}" width="240" height="240" loading="lazy"></div>
           <div class="stone__body">
