@@ -10,23 +10,24 @@ const NAV = [
   { href: "/iletisim/", label: "İletişim" },
 ];
 
-function header(ctx, path) {
+/** steps: verilirse sayfa menüsüz açılır; ortada menü yerine bu içerik durur (atölye). */
+function header(ctx, path, steps) {
   return html`<header class="site-header" data-header>
   <div class="container site-header__inner">
     <a class="brand" href="/" aria-label="${ctx.site.name} — ana sayfa">
       <img class="brand__emblem" src="/assets/img/brand/emblem.webp" alt="" width="463" height="419">
       <img class="brand__word" src="/assets/img/brand/wordmark.webp" alt="${ctx.site.name}" width="516" height="141">
     </a>
-    <nav class="nav" aria-label="Ana menü">
+    ${steps || html`<nav class="nav" aria-label="Ana menü">
       ${NAV.map((n) => html`<a class="nav__link${path.startsWith(n.href) ? " is-active" : ""}" href="${n.href}"${path.startsWith(n.href) ? raw(' aria-current="page"') : ""}>${n.label}</a>`)}
-    </nav>
+    </nav>`}
     <div class="site-header__actions">
-      <a class="icon-btn hide-sm" href="${igHref(ctx)}" target="_blank" rel="noopener" aria-label="Instagram">${icon("instagram")}</a>
-      <a class="icon-btn hide-sm" href="${waHref(ctx, "Merhaba Taş Şifası, ")}" target="_blank" rel="noopener" aria-label="WhatsApp">${icon("whatsapp")}</a>
+      ${steps ? "" : html`<a class="icon-btn hide-sm" href="${igHref(ctx)}" target="_blank" rel="noopener" aria-label="Instagram">${icon("instagram")}</a>
+      <a class="icon-btn hide-sm" href="${waHref(ctx, "Merhaba Taş Şifası, ")}" target="_blank" rel="noopener" aria-label="WhatsApp">${icon("whatsapp")}</a>`}
       <button class="list-btn" type="button" data-list-open aria-controls="list-drawer" aria-label="Sipariş listem">
         ${icon("bag")}<span class="list-btn__label">Listem</span><span class="list-btn__count" data-list-count hidden>0</span>
       </button>
-      <button class="icon-btn menu-btn" type="button" data-menu-open aria-controls="mobile-menu" aria-label="Menüyü aç">${icon("menu")}</button>
+      ${steps ? "" : html`<button class="icon-btn menu-btn" type="button" data-menu-open aria-controls="mobile-menu" aria-label="Menüyü aç">${icon("menu")}</button>`}
     </div>
   </div>
 </header>`;
@@ -116,7 +117,7 @@ function footer(ctx) {
 </footer>`;
 }
 
-export function layout(ctx, { title, description, path, bodyClass = "", content, jsonld, flip = false, noindex = false, modules = [], scripts = [], styles = [] }) {
+export function layout(ctx, { title, description, path, bodyClass = "", content, jsonld, flip = false, noindex = false, modules = [], scripts = [], styles = [], steps = null }) {
   const fullTitle = title ? `${title} | ${ctx.site.name}` : `${ctx.site.name} — ${ctx.site.tagline}`;
   const desc = description || ctx.site.description;
   const url = ctx.site.url + path;
@@ -161,13 +162,13 @@ ${jsonld ? raw(`<script type="application/ld+json">${JSON.stringify(jsonld)}</sc
 <body class="${bodyClass}">
 ${SPRITE}
 <a class="skip-link" href="#main">İçeriğe geç</a>
-${header(ctx, path)}
+${header(ctx, path, steps)}
 <main id="main">
 ${content}
 </main>
-${footer(ctx)}
+${steps ? "" : html`${footer(ctx)}
 <a class="wa-float" href="${waHref(ctx, "Merhaba Taş Şifası, ")}" target="_blank" rel="noopener" aria-label="WhatsApp'tan yazın">${icon("whatsapp")}</a>
-${mobileMenu(ctx)}
+${mobileMenu(ctx)}`}
 ${drawer()}
 <div class="toasts" data-toasts aria-live="polite"></div>
 <script>window.TS = ${raw(JSON.stringify({ wa: ctx.site.whatsapp, name: ctx.site.name, url: ctx.site.url }))};</script>

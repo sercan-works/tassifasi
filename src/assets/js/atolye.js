@@ -102,7 +102,7 @@ function ui() {
   const n = slots.length, have = filled().length, left = n - have, i = slots.findIndex((b) => b?.id === selected), mm = +val("mm"), wrist = `${nf(+val("bilek"))} cm`;
   stage?.mark(eraser || selected != null ? -1 : next());
   root.dataset.step = !have ? 1 : left ? 2 : 3;
-  $$("[data-step]", root).forEach((s) => s.toggleAttribute("aria-current", s.dataset.step === root.dataset.step));
+  $$(".stepper [data-step]").forEach((s) => s.toggleAttribute("aria-current", s.dataset.step === root.dataset.step));
   $("[data-metal]").hidden = val("ara") === "0";
   $("[data-wrist-out]").textContent = $("[data-t-wrist]").textContent = wrist; $("[data-t-mm]").textContent = `${mm} mm`; $("[data-t-n]").textContent = n;
   $("[data-stats]").replaceChildren(el("strong", { textContent: have }), ` / ${n}`, el("span", { textContent: " taş" }));
@@ -120,11 +120,13 @@ function palette() {
   const m = val("mod"), rec = advised()?.map((p) => p.stone), q = $("[data-search]").value.trim().toLocaleLowerCase("tr"), used = new Set(filled().map((b) => b.stone)); let seen = 0;
   $("[data-advice]").hidden = m === "hepsi"; $$("[data-advice] [data-for]").forEach((e) => { e.hidden = e.dataset.for !== m; });
   $("[data-why]").textContent = m === "burc" ? calc.zodiac[val("burc")].why : m === "tarif" ? "Taş haritandan gelen kişisel tarif." : m === "niyet" ? "Bu niyete gelenekte en çok yakıştırılan taşlar." : "";
-  $$("[data-stone]").forEach((li) => {
+  order(rec); const names = { burc: () => `Yeşil taşlar ${signs[val("burc")]} burcuna uygun.`, niyet: () => `Yeşil taşlar “${form.elements.niyet.selectedOptions[0].textContent}” niyetine uygun.`, tarif: () => "Yeşil taşlar haritandan geldi." };
+  $("[data-label]").hidden = !rec; if (rec) $("[data-label]").textContent = names[m]();
+  cards.forEach((li) => {
     const s = li.dataset.stone, k = priceOf(s), ok = onSale(s), b = $("[data-stone-pick]", li), p = $("[data-stone-price]", li);
-    li.hidden = !!(q && !stones[s].name.toLocaleLowerCase("tr").includes(q)) || !!(rec && !rec.includes(s)); if (!li.hidden) seen++;
+    li.hidden = !!(q && !stones[s].name.toLocaleLowerCase("tr").includes(q)); if (!li.hidden) seen++;
     b.disabled = !ok; b.setAttribute("aria-pressed", String(brush === s)); li.classList.toggle("is-used", used.has(s));
-    p.hidden = !k && ok; p.textContent = k ? tl(k) : ok ? "" : "Bu boyda yok";
+    p.hidden = !k && ok; p.textContent = k ? tl(k) : ok ? "" : `${val("mm")} mm yok`;
   });
   $("[data-none]").hidden = seen > 0;
 }
@@ -136,6 +138,14 @@ function lines() {
   const a = shop?.ayar, extra = (t, k) => out.push(el("li", { className: "is-extra" }, el("span", { textContent: t }), el("b", { textContent: tl(k) })));
   if (out.length && a) { const ara = +val("ara"); if (ara && a.metal[val("metal")]) extra(`Ara boncuk ×${ara}`, ara * a.metal[val("metal")]); if (a.iscilik && Object.keys(shop.boncuk).length) extra("İşçilik", a.iscilik); }
   $("[data-lines]").replaceChildren(...out); $("[data-lines-empty]").hidden = !!out.length;
+}
+/** Önerilen taşlar başta, ötekiler altında; öneri kapalıyken özgün sıra. */
+const cards = $$("[data-stone]"); let orderKey = "";
+function order(rec) {
+  const key = rec ? rec.join() : ""; if (key === orderKey) return; orderKey = key;
+  const ul = $("[data-palette]"), at = (li) => rec.indexOf(li.dataset.stone);
+  if (rec) ul.append(...cards.filter((li) => at(li) >= 0).sort((x, y) => at(x) - at(y)), ...cards.filter((li) => at(li) < 0)); else ul.append(...cards);
+  cards.forEach((li) => li.classList.toggle("is-rec", !!rec && at(li) >= 0)); ul.scrollTo(0, 0);
 }
 /** Eksik bileklikte o ana kadarki tutar; hiç fiyat yoksa null. */
 function total() {
@@ -193,7 +203,7 @@ $("[data-strip]").addEventListener("click", (e) => {
   if (!b) tapSlot(i); else if (eraser) erase(i); else { selected = selected === b.id ? null : b.id; cursor = -1; stage?.select(selected, true); ui(); }
   $(`[data-strip] [data-slot="${i}"]`)?.focus();
 });
-function showStage() { if (innerWidth < 1100) $(".board").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }
+function showStage() { if (innerWidth < 1180) $(".board").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }
 
 /* Paletten bilekliğe sürükleme. Parmakla: liste kendi yönünde kayar, öbür yöne çekince taş kalkar. */
 (() => {

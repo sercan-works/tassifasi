@@ -15,20 +15,18 @@ const step = (n, title, sub) => html`<li data-step="${n}"><b>${n}</b><span>${tit
 export function studioPage(ctx) {
   const card = (s) => html`<li class="pick" data-stone="${s.slug}">
       <button type="button" class="pick__pick" data-stone-pick="${s.slug}" aria-pressed="false"><span class="bead" data-thumb="${s.slug}" style="--b:${s.palette.base};--d:${s.palette.dark};--l:${s.palette.light}"></span><strong>${s.name}</strong><small data-stone-price hidden></small></button>
-      <button type="button" class="pick__info" data-info="${s.slug}" aria-label="${s.name} hakkında bilgi">Bilgi</button></li>`;
+      <button type="button" class="pick__info" data-info="${s.slug}" aria-label="${s.name} hakkında bilgi" title="Bilgi">i</button></li>`;
   const content = html`<section class="studio" data-studio>
   <h1 class="sr-only">Bileklik Atölyesi</h1>
-  <ol class="stepper">${step(1, "Ölçünü seç", "Bilek ve taş boyu")}${step(2, "Taşlarını diz", "Dokun ya da sürükle")}${step(3, "Listeye ekle", "Sana özel hazırlanır")}</ol>
-
   <form class="studio__left" data-form onsubmit="return false">
     <section class="pane measure" id="olcu" aria-labelledby="olcu-t">
-      <h2 id="olcu-t">Ölçülerin</h2>
+      <h2 id="olcu-t" class="sr-only">Ölçülerin</h2>
       <div class="wrist">
-        <label for="bilek">Bilek ölçün</label>
-        <div class="wrist__set"><button type="button" data-wrist="-0.5" aria-label="Yarım santim azalt">−</button><output for="bilek" data-wrist-out></output><button type="button" data-wrist="0.5" aria-label="Yarım santim artır">+</button></div>
-        <input id="bilek" name="bilek" type="range" min="12" max="22" step="0.5" value="16">
+        <label for="bilek">Bilek</label>
+        <button type="button" data-wrist="-0.5" aria-label="Yarım santim azalt">−</button><input id="bilek" name="bilek" type="range" min="12" max="22" step="0.5" value="16"><button type="button" data-wrist="0.5" aria-label="Yarım santim artır">+</button>
+        <output for="bilek" data-wrist-out></output>
       </div>
-      ${seg("mm", "Taş boyutu", [4, 6, 8, 10, 12].map((m) => [m, `${m} mm`]), 8)}
+      ${seg("mm", "Taş", [4, 6, 8, 10, 12].map((m) => [m, `${m} mm`]), 8)}
       <details class="more"><summary>Nasıl ölçerim, diğer ayarlar</summary>
         <p>Mezurayla bilek kemiğinin hemen üstünden, sıkmadan ölç. Mezuran yoksa bir ip sar, ucunu işaretle, cetvelle ölç.</p>
         ${seg("durus", "Bilekte duruş", [["tam", "Tam oturan"], ["rahat", "Rahat"], ["bol", "Bol"]], "rahat")}
@@ -39,16 +37,17 @@ export function studioPage(ctx) {
     </section>
 
     <section class="pane stones" aria-labelledby="taslar-t">
-      <div class="stones__head"><h2 id="taslar-t">Doğal taşlar</h2>
-        <label class="find">${icon("search")}<span class="sr-only">Taş ara</span><input type="search" data-search placeholder="Taş ara" autocomplete="off"></label></div>
-      ${seg("mod", "Taşları süz", [["hepsi", "Tümü"], ["burc", "Burcum"], ["niyet", "Niyetim"]], "hepsi")}
+      <h2 id="taslar-t" class="sr-only">Doğal taşlar</h2>
+      <div class="stones__head">${seg("mod", "Taşları süz", [["hepsi", "Tümü"], ["burc", "Burcum"], ["niyet", "Niyetim"]], "hepsi")}
+        <label class="find">${icon("search")}<span class="sr-only">Taş ara</span><input type="search" data-search placeholder="Ara" autocomplete="off"></label></div>
       <div class="advice" data-advice hidden>
         <label data-for="burc"><span class="sr-only">Burcun</span><select name="burc">${ctx.tax.zodiac.map((z) => html`<option value="${z.slug}">${z.name}</option>`)}</select></label>
         <label data-for="niyet"><span class="sr-only">Niyetin</span><select name="niyet">${ctx.tax.intentions.map((i) => html`<option value="${i.slug}">${i.name}</option>`)}</select></label>
+        <label><span class="sr-only">Dizilim</span><select name="dizilim"><option value="sirali">Tekrar eden</option><option value="gecisli">Gruplu</option><option value="simetrik">Simetrik</option><option value="serpme">Serpme</option></select></label>
+        <button type="button" class="btn" data-auto>Diz</button>
         <p data-why></p>
-        <div class="advice__go"><label><span class="sr-only">Dizilim</span><select name="dizilim"><option value="sirali">Tekrar eden</option><option value="gecisli">Gruplu</option><option value="simetrik">Simetrik</option><option value="serpme">Serpme</option></select></label>
-          <button type="button" class="btn" data-auto>Bu taşlarla diz</button></div>
       </div>
+      <p class="stones__label" data-label hidden></p>
       <ul class="stones__grid" data-palette>${ctx.beadStones.map(card)}</ul>
       <p class="stones__none" data-none hidden>Bu adla bir taşımız yok.</p>
     </section>
@@ -90,17 +89,18 @@ export function studioPage(ctx) {
       <button class="link-btn" type="button" data-shot>Görseli indir</button>
       <button class="link-btn" type="button" data-link>Bağlantıyı kopyala</button>
     </div>
+    <p class="summary__legal">${DISCLAIMER} <a href="/bilgilendirme/">Bilgilendirme ve gizlilik</a></p>
   </aside>
 
   <div class="studio__bar"><a href="#olcu" data-bar-size></a><p><small data-bar-label></small><strong data-bar-price></strong></p><button class="btn" type="button" data-cart disabled>Listeye ekle</button></div>
 </section>
-<p class="studio__note container">${DISCLAIMER}</p>
 <dialog class="info" data-info-box aria-labelledby="bilgi-t"><button type="button" class="icon-btn" data-info-close aria-label="Kapat">${icon("close")}</button>
   <span class="bead" data-info-bead></span><h2 class="display" id="bilgi-t" data-info-name></h2><p data-info-text></p><p class="info__care" data-info-care></p>
   <button type="button" class="btn btn--lg btn--block" data-info-pick>Bu taşı ekle</button></dialog>
 <script type="application/json" id="ts-info">${raw(JSON.stringify(Object.fromEntries(ctx.beadStones.map((s) => [s.slug, { text: ctx.stoneBySlug[s.slug].text, care: ctx.stoneBySlug[s.slug].care }]))).replace(/</g, "\\u003c"))}</script>`;
   return layout(ctx, {
     title: "Bileklik Atölyesi", path: "/atolye/", bodyClass: "is-studio", modules: ["atolye.js"], content,
+    steps: html`<ol class="stepper" aria-label="Adımlar">${step(1, "Ölçünü seç", "Bilek ve taş boyu")}${step(2, "Taşlarını diz", "Dokun ya da sürükle")}${step(3, "Listeye ekle", "Sana özel hazırlanır")}</ol>`,
     description: "Bilek ölçünü ve taş boyunu seç, doğal taşlarını tek tek diz. Bilekliğini üç boyutlu gör, fiyatını anında öğren.",
   });
 }
