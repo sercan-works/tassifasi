@@ -4,7 +4,7 @@ import { stoneThumbs } from "./3d/stones.js";
 import { beadCount, beadWeight, arrange, julian, sunLongitude, signOf } from "./calc.js";
 import { tasarimCoz, bileklikFiyati, tl } from "./fiyat.js";
 
-const { stones, calc, signs } = JSON.parse(document.getElementById("ts-3d").textContent), INFO = JSON.parse(document.getElementById("ts-info").textContent);
+const { stones, calc, signs } = JSON.parse(document.getElementById("ts-3d").textContent), INFO = JSON.parse(document.getElementById("ts-info").textContent), CAKRA = JSON.parse(document.getElementById("ts-cakra").textContent);
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = $("[data-studio]"), form = $("[data-form]");
 const byCode = Object.fromEntries(Object.values(stones).map((s) => [s.code, s.slug]));
@@ -83,10 +83,19 @@ function resize() {
 function advised() {
   const m = val("mod"); if (m === "hepsi") return null;
   if (m === "tarif") return custom;
+  if (m === "cakra") return chakraMix(val("cakra") === "yedi" ? null : val("cakra") === "test" ? tested : [val("cakra")]);
   return (m === "niyet" ? calc.intentions[val("niyet")] : calc.zodiac[val("burc")].stones).map((stone, i) => ({ stone, share: i ? 1 : 2 }));
 }
+/** keys: çakralar (null: yedisi birden, kökten taca birer taş). only: dizilecek taşlar; ötekiler yalnızca önerilir. */
+let tested = [];
+function chakraMix(keys) {
+  if (!keys) { const used = new Set(); return Object.values(CAKRA).map((c) => { const s = c.stones.find((x) => onSale(x) && !used.has(x)) || c.stones[0]; used.add(s); return { stone: s, share: 1 }; }).filter((p, i, a) => a.findIndex((x) => x.stone === p.stone) === i); }
+  const out = [], take = keys.length > 1 ? 1 : 2;
+  for (const k of keys) { let n = 0; for (const s of CAKRA[k].stones) { const only = onSale(s) && n < take; if (only) n++; const old = out.find((p) => p.stone === s); if (old) old.extra &&= !only; else out.push({ stone: s, share: 1, extra: !only }); } }
+  return out;
+}
 function autoFill(keepHistory = true) {
-  const list = advised()?.filter((p) => onSale(p.stone)); if (!list?.length) return; if (keepHistory) push();
+  const list = advised()?.filter((p) => onSale(p.stone) && !p.extra); if (!list?.length) return; if (keepHistory) push();
   const min = Math.min(...list.map((p) => p.share)), parts = list.map((p) => ({ ...p, rep: Math.min(3, Math.max(1, Math.round(p.share / min))) }));
   if (val("dizilim") === "serpme") seed++;
   size = measure(); slots = arrange(parts, size.n, val("dizilim"), seed).map(make); selected = null; cursor = -1; eraser = false; apply({ rethread: true });
@@ -119,9 +128,10 @@ function ui() {
 function palette() {
   const m = val("mod"), rec = advised()?.map((p) => p.stone), q = $("[data-search]").value.trim().toLocaleLowerCase("tr"), used = new Set(filled().map((b) => b.stone)); let seen = 0;
   $("[data-advice]").hidden = m === "hepsi"; $$("[data-advice] [data-for]").forEach((e) => { e.hidden = e.dataset.for !== m; });
-  $("[data-why]").textContent = m === "burc" ? calc.zodiac[val("burc")].why : m === "tarif" ? "Taş haritandan gelen kişisel tarif." : m === "niyet" ? "Bu niyete gelenekte en çok yakıştırılan taşlar." : "";
-  order(rec); const names = { burc: () => `Yeşil taşlar ${signs[val("burc")]} burcuna uygun.`, niyet: () => `Yeşil taşlar “${form.elements.niyet.selectedOptions[0].textContent}” niyetine uygun.`, tarif: () => "Yeşil taşlar haritandan geldi." };
-  $("[data-label]").hidden = !rec; if (rec) $("[data-label]").textContent = names[m]();
+  $("[data-why]").textContent = m === "burc" ? calc.zodiac[val("burc")].why : m === "tarif" ? "Taş haritandan gelen kişisel tarif." : m === "niyet" ? "Bu niyete gelenekte en çok yakıştırılan taşlar." : m === "cakra" ? "Dengeleme önerileri ve kısa test çakra rehberinde." : "";
+  order(rec); const names = { burc: () => `Yeşil taşlar ${signs[val("burc")]} burcuna uygun.`, niyet: () => `Yeşil taşlar “${form.elements.niyet.selectedOptions[0].textContent}” niyetine uygun.`, tarif: () => "Yeşil taşlar haritandan geldi.",
+    cakra: () => (val("cakra") === "yedi" ? "Kökten taca, her çakra için bir taş." : val("cakra") === "test" ? `Yeşiller ${tested.map((k) => CAKRA[k].name).join(" ve ")} için.` : `Yeşiller ${CAKRA[val("cakra")].name} için.`) };
+  $("[data-label]").hidden = !rec; $("[data-cakra-open]").hidden = m !== "cakra"; if (rec) $("[data-label-text]").textContent = names[m]();
   cards.forEach((li) => {
     const s = li.dataset.stone, k = priceOf(s), ok = onSale(s), b = $("[data-stone-pick]", li), p = $("[data-stone-price]", li);
     li.hidden = !!(q && !stones[s].name.toLocaleLowerCase("tr").includes(q)); if (!li.hidden) seen++;
@@ -226,6 +236,31 @@ function showStage() { if (innerWidth < 1180) $(".board").scrollIntoView({ behav
     if (p) pick(p.dataset.stonePick); else if (i) info(i.dataset.info);
   });
 })();
+/* ── Çakra rehberi ── */
+const guideBox = $("[data-cakra]");
+function guideTab(k) {
+  $$("[data-cakra-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cakraTab === k))); $$("[data-cakra-page]").forEach((p) => { p.hidden = p.dataset.cakraPage !== k; });
+  $(`[data-cakra-tab="${k}"]`).scrollIntoView({ block: "nearest", inline: "center" }); $(".guide__body").scrollTop = 0;
+  const box = $(`[data-cakra-stones="${k}"]`); box?.replaceChildren(...CAKRA[k].stones.map((s) => { const b = el("button", { type: "button", disabled: !onSale(s), title: onSale(s) ? "" : "Bu boyda yok" }, bead(s), stones[s].name); b.dataset.cakraAdd = s; b.setAttribute("aria-label", `${stones[s].name} ekle`); return b; }));
+}
+function makeFor(k) { guideBox.close(); set("mod", "cakra"); set("cakra", k); autoFill(); showStage(); }
+function testResult() {
+  const v = Object.keys(CAKRA).map((k) => [k, +(form2.elements[`t-${k}`].value || 0)]), left = v.filter((x) => !x[1]).length, out = $("[data-cakra-result]");
+  if (left) { out.replaceChildren(el("p", { textContent: left === 7 ? "Yedi cümleyi de işaretle, önerini görelim." : `${left} cümle kaldı.` })); return; }
+  tested = v.filter((x) => x[1] <= 3).sort((a, b) => a[1] - b[1]).slice(0, 2).map((x) => x[0]); const sel = form.elements.cakra; let o = $('[value="test"]', sel);
+  if (!tested.length) { o?.remove(); const b = el("button", { type: "button", className: "btn btn--block", textContent: "7 çakra bilekliği diz" }); b.dataset.cakraMake = "yedi"; out.replaceChildren(el("p", { textContent: "Yanıtların dengeli görünüyor. Bu dengeyi korumak için yedi çakranın taşlarını bir arada kullanabilirsin." }), b); return ui(); }
+  if (!o) { o = el("option", { value: "test", textContent: "Test sonucum" }); sel.prepend(o); }
+  const links = tested.map((k) => { const b = el("button", { type: "button", className: "btn btn--ghost", textContent: `${CAKRA[k].name} önerileri` }); b.dataset.cakraTab = k; return b; }), go = el("button", { type: "button", className: "btn btn--block", textContent: "Bana göre bileklik diz" }); go.dataset.cakraMake = "test";
+  out.replaceChildren(el("p", {}, "Desteklemeyi deneyebileceğin: ", el("strong", { textContent: tested.map((k) => CAKRA[k].name).join(" ve ") })), el("div", { className: "guide__links" }, ...links), go); ui();
+}
+const form2 = $("[data-cakra-test]"); form2.addEventListener("change", testResult);
+$("[data-cakra-open]").addEventListener("click", () => { guideBox.showModal(); guideTab(CAKRA[val("cakra")] ? val("cakra") : "test"); });
+$("[data-cakra-close]").addEventListener("click", () => guideBox.close());
+guideBox.addEventListener("click", (e) => {
+  if (e.target === guideBox) return guideBox.close(); const d = e.target.closest("button")?.dataset; if (!d) return;
+  if (d.cakraTab) guideTab(d.cakraTab); else if (d.cakraMake) makeFor(d.cakraMake); else if (d.cakraAdd) { guideBox.close(); pick(d.cakraAdd); }
+});
+
 const box = $("[data-info-box]");
 function info(slug) {
   const i = $("[data-info-bead]"); paint(i, slug); $("[data-info-name]").textContent = stones[slug].name; $("[data-info-text]").textContent = INFO[slug].text; $("[data-info-care]").textContent = INFO[slug].care;
@@ -271,6 +306,7 @@ function open() {
     if (list.length) { custom = list; const row = $('[data-seg="mod"] .seg__row'), l = row.firstElementChild.cloneNode(true); l.firstElementChild.value = "tarif"; l.lastElementChild.textContent = "Haritam"; row.append(l); set("mod", "tarif"); set("dizilim", "simetrik"); }
   } else if (signs[q.get("burc")]) { set("mod", "burc"); set("burc", q.get("burc")); }
   else if (calc.intentions[q.get("niyet")]) { set("mod", "niyet"); set("niyet", q.get("niyet")); }
+  else if (CAKRA[q.get("cakra")] || q.get("cakra") === "yedi") { set("mod", "cakra"); set("cakra", q.get("cakra")); }
   if (val("mod") === "hepsi") apply(); else autoFill(false);
 }
 // Fiyatlar kısa sürede gelirse açılış onlarla yapılır; gecikirse beklenmez

@@ -1,0 +1,37 @@
+{
+  "kok": {
+    "signs": "Kendini köksüz, kaygılı ya da dağınık hissetmek; para ve düzen konularına fazla takılmak.",
+    "tips": ["Çimde ya da toprakta birkaç dakika çıplak ayak yürü.", "Gününe sabit bir düzen koy: aynı saatte kalk, sofraya otur.", "Kırmızı ve toprak tonlarını giy, evinde kullan."],
+    "say": "Güvendeyim, ayaklarım yere basıyor."
+  },
+  "sakral": {
+    "signs": "İsteksizlik, keyif alamamak, duygularını bastırmak ya da onlara kapılmak.",
+    "tips": ["Müzik aç, on dakika kimse görmeden dans et.", "Sonucu düşünmeden bir şey çiz, yoğur ya da pişir.", "Suya yakın ol: deniz kenarı, uzun bir duş, bol su içmek."],
+    "say": "Hissetmeye ve keyif almaya iznim var."
+  },
+  "solar": {
+    "signs": "Karar verememek, hayır diyememek ya da her şeyi kontrol etmeye çalışmak.",
+    "tips": ["Ertelediğin küçük bir işi bugün bitir.", "Bir kez, açıklama yapmadan “hayır” demeyi dene.", "Sabah güneşinde kısa bir yürüyüş yap."],
+    "say": "Kendi kararımı verebilirim."
+  },
+  "kalp": {
+    "signs": "Kırgınlığı bırakamamak, içine kapanmak ya da hep verip hiç istememek.",
+    "tips": ["Sevdiğin birine sebepsiz bir teşekkür yaz.", "Elini göğsüne koy, on kez yavaşça nefes al.", "Bitkilerle ilgilen, yeşilin içinde vakit geçir."],
+    "say": "Sevgiyi verdiğim kadar almaya da açığım."
+  },
+  "bogaz": {
+    "signs": "Söyleyeceğini yutmak, yanlış anlaşılma korkusu ya da durmadan konuşmak.",
+    "tips": ["Söyleyemediğini önce kâğıda yaz.", "Şarkı söyle ya da nefes verirken mırıldan.", "Bir konuşmada yanıt vermeden önce sonuna kadar dinle."],
+    "say": "Doğrumu açıkça ve nazikçe söylüyorum."
+  },
+  "ucuncu-goz": {
+    "signs": "Fazla düşünmek, kendi sezgine güvenememek, önünü görememek.",
+    "tips": ["Yatmadan bir saat önce ekranları kapat.", "Uyanınca rüyanı ya da ilk aklına geleni not al.", "Beş dakika gözlerini kapatıp yalnızca nefesini izle."],
+    "say": "İç sesimi duyuyor ve ona güveniyorum."
+  },
+  "tac": {
+    "signs": "Zihnin susmaması, anlam eksikliği, kendini her şeyden kopuk hissetmek.",
+    "tips": ["Günde on dakika sessizce otur.", "Akşam, o gün için şükrettiğin üç şeyi yaz.", "Telefonsuz bir gökyüzü ya da doğa molası ver."],
+    "say": "Büyük bir bütünün parçasıyım."
+  }
+}

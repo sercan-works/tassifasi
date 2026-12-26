@@ -1,6 +1,9 @@
 import { html, raw } from "../../lib/html.mjs";
 import { icon } from "../parts.mjs";
 import { layout } from "../layout.mjs";
+import { readFileSync } from "node:fs";
+
+const CAKRA = JSON.parse(readFileSync(new URL("../../data/cakra.json", import.meta.url), "utf8"));
 
 const seg = (name, legend, options, checked) => html`<fieldset class="seg" data-seg="${name}">
   <legend>${legend}</legend>
@@ -11,6 +14,32 @@ const DISCLAIMER = "Eşleşmeler astroloji, numeroloji ve taş geleneğine dayan
 
 /* ───────────── Bileklik Atölyesi ───────────── */
 const step = (n, title, sub) => html`<li data-step="${n}"><b>${n}</b><span>${title}<small>${sub}</small></span></li>`;
+
+/* Çakra rehberi: kısa test, yedi çakranın anlamı ve dengeleme önerileri */
+function guide(ctx) {
+  const all = ctx.tax.chakras;
+  return html`<dialog class="guide" data-cakra aria-labelledby="rehber-t">
+  <div class="guide__head"><h2 id="rehber-t">Çakra rehberi</h2><button type="button" class="icon-btn" data-cakra-close aria-label="Kapat">${icon("close")}</button></div>
+  <div class="guide__tabs" role="group" aria-label="Bölümler"><button type="button" data-cakra-tab="test" aria-pressed="true">Kısa test</button>${all.map((c) => html`<button type="button" data-cakra-tab="${c.slug}" aria-pressed="false"><i style="--c:${c.color}"></i>${c.name.replace(" Çakra", "")}</button>`)}</div>
+  <div class="guide__body">
+    <form data-cakra-page="test" data-cakra-test onsubmit="return false">
+      <p>Her cümle sana ne kadar uyuyor? 1 hiç, 5 tamamen. En düşük kalanlar, desteklemeyi deneyebileceğin çakralar.</p>
+      ${all.map((c) => html`<fieldset class="ask"><legend><i style="--c:${c.color}"></i>${ctx.calc.chakras[c.slug].q}</legend><div>${[1, 2, 3, 4, 5].map((n) => html`<label><input type="radio" name="t-${c.slug}" value="${n}"><span>${n}</span></label>`)}</div></fieldset>`)}
+      <div class="guide__result" data-cakra-result aria-live="polite"><p>Yedi cümleyi de işaretle, önerini görelim.</p></div>
+    </form>
+    ${all.map((c) => html`<article data-cakra-page="${c.slug}" hidden>
+      <h3><i style="--c:${c.color}"></i>${c.name}</h3>
+      <p class="guide__meta">${c.sanskrit}. ${c.place}. ${c.theme}.</p>
+      <h4>Dengesi bozulunca</h4><p>Gelenekte şöyle anlatılır: ${CAKRA[c.slug].signs}</p>
+      <h4>Dengelemek için</h4><ul>${CAKRA[c.slug].tips.map((t) => html`<li>${t}</li>`)}</ul>
+      <p class="guide__say">“${CAKRA[c.slug].say}”</p>
+      <h4>Eşlik eden taşlar</h4><div class="guide__stones" data-cakra-stones="${c.slug}"></div>
+      <button type="button" class="btn btn--lg btn--block" data-cakra-make="${c.slug}">Bu çakra için bileklik diz</button>
+    </article>`)}
+    <p class="guide__note">Çakra bilgisi geleneksel inanışa dayanır, tıbbi ya da psikolojik tavsiye değildir. Seni zorlayan ve uzun süren bir sıkıntıda bir uzmana danış.</p>
+  </div>
+</dialog>`;
+}
 
 export function studioPage(ctx) {
   const card = (s) => html`<li class="pick" data-stone="${s.slug}">
@@ -38,16 +67,17 @@ export function studioPage(ctx) {
 
     <section class="pane stones" aria-labelledby="taslar-t">
       <h2 id="taslar-t" class="sr-only">Doğal taşlar</h2>
-      <div class="stones__head">${seg("mod", "Taşları süz", [["hepsi", "Tümü"], ["burc", "Burcum"], ["niyet", "Niyetim"]], "hepsi")}
+      <div class="stones__head">${seg("mod", "Taşları süz", [["hepsi", "Tümü"], ["burc", "Burcum"], ["niyet", "Niyetim"], ["cakra", "Çakram"]], "hepsi")}
         <label class="find">${icon("search")}<span class="sr-only">Taş ara</span><input type="search" data-search placeholder="Ara" autocomplete="off"></label></div>
       <div class="advice" data-advice hidden>
         <label data-for="burc"><span class="sr-only">Burcun</span><select name="burc">${ctx.tax.zodiac.map((z) => html`<option value="${z.slug}">${z.name}</option>`)}</select></label>
         <label data-for="niyet"><span class="sr-only">Niyetin</span><select name="niyet">${ctx.tax.intentions.map((i) => html`<option value="${i.slug}">${i.name}</option>`)}</select></label>
+        <label data-for="cakra"><span class="sr-only">Çakra</span><select name="cakra"><option value="yedi">7 çakra dengesi</option>${ctx.tax.chakras.map((c) => html`<option value="${c.slug}">${c.name}</option>`)}</select></label>
         <label><span class="sr-only">Dizilim</span><select name="dizilim"><option value="sirali">Tekrar eden</option><option value="gecisli">Gruplu</option><option value="simetrik">Simetrik</option><option value="serpme">Serpme</option></select></label>
         <button type="button" class="btn" data-auto>Diz</button>
         <p data-why></p>
       </div>
-      <p class="stones__label" data-label hidden></p>
+      <div class="stones__label" data-label hidden><p data-label-text></p><button type="button" class="link-btn" data-cakra-open>Çakra rehberi</button></div>
       <ul class="stones__grid" data-palette>${ctx.beadStones.map(card)}</ul>
       <p class="stones__none" data-none hidden>Bu adla bir taşımız yok.</p>
     </section>
@@ -97,6 +127,8 @@ export function studioPage(ctx) {
 <dialog class="info" data-info-box aria-labelledby="bilgi-t"><button type="button" class="icon-btn" data-info-close aria-label="Kapat">${icon("close")}</button>
   <span class="bead" data-info-bead></span><h2 class="display" id="bilgi-t" data-info-name></h2><p data-info-text></p><p class="info__care" data-info-care></p>
   <button type="button" class="btn btn--lg btn--block" data-info-pick>Bu taşı ekle</button></dialog>
+${guide(ctx)}
+<script type="application/json" id="ts-cakra">${raw(JSON.stringify(Object.fromEntries(ctx.tax.chakras.map((c) => [c.slug, { name: c.name, stones: [...new Set([...ctx.calc.chakras[c.slug].stones, ...ctx.beadStones.filter((s) => ctx.stoneBySlug[s.slug].chakras.includes(c.slug)).map((s) => s.slug)])] }]))))}</script>
 <script type="application/json" id="ts-info">${raw(JSON.stringify(Object.fromEntries(ctx.beadStones.map((s) => [s.slug, { text: ctx.stoneBySlug[s.slug].text, care: ctx.stoneBySlug[s.slug].care }]))).replace(/</g, "\\u003c"))}</script>`;
   return layout(ctx, {
     title: "Bileklik Atölyesi", path: "/atolye/", bodyClass: "is-studio", modules: ["atolye.js"], content,
