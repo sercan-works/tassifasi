@@ -1,6 +1,6 @@
 // Satıcıya giden bildirim e-postaları. Telefon ve açık adres e-postaya konmaz; panelde durur.
 import { tl } from "../src/assets/js/fiyat.js";
-const from = { email: "siparis@tassifasi.com", name: "Taşname" };
+const from = { email: "siparis@tasname.com", name: "Taşname" };
 const k = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const sablon = (baslik, ic, link, dugme) => `<!doctype html><html lang="tr"><body style="margin:0;padding:24px;background:#f6f1e9;font:16px/1.5 Arial,sans-serif;color:#2b2622"><div style="max-width:520px;margin:auto;background:#fff;border-radius:12px;padding:24px"><h1 style="margin:0 0 12px;font-size:20px">${k(baslik)}</h1>${ic}<p style="margin:24px 0 0"><a href="${k(link)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#2b2622;color:#fff;text-decoration:none">${dugme}</a></p></div></body></html>`;
 

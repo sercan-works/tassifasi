@@ -1,4 +1,4 @@
-# Taşname — tassifasi.com
+# Taşname — tasname.com
 
 Doğal taşlar ve kristaller için mağaza sitesi. Satış anahtarı kapalıyken siparişler **WhatsApp** üzerinden alınır:
 ziyaretçi ürünleri “Sipariş listem”e ekler, liste tek dokunuşla hazır bir WhatsApp mesajına dönüşür.
@@ -69,7 +69,7 @@ wrangler.jsonc       Worker ayarları (hangi yolların Worker'a gittiği, D1, R2
 Değişikliği `main` dalına göndermeniz yeterli: `git commit -am "…" && git push`.
 Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derleme 1–2 dakikada tamamlanır.
 
-- Worker: `tassifasi` (alan adları: `tassifasi.com`, `www.tassifasi.com`; `www` adresi kök alan adına 301 ile yönlenir).
+- Worker: `tassifasi` (alan adları: `tasname.com`, `www.tasname.com`; `www` adresi kök alan adına 301 ile yönlenir; eski `tassifasi.com` da aynı sayfaya 301 ile yönlenir).
   Alan adları Cloudflare panelinde Worker'a bağlı (Settings → Domains & Routes), `wrangler.jsonc` içinde değil;
   `www` yönlendirmesi alan adının Redirect Rules bölümünde. Önizleme adresi: `tassifasi.sercantas1026.workers.dev`.
 - Dağıtım: Workers Builds. Derleme komutu `node build.mjs`, dağıtım komutu `npx wrangler deploy`, dal `main`.
@@ -87,7 +87,7 @@ Cloudflare → Workers & Pages → **tassifasi** → Deployments ekranında derl
 - Boncuk fiyatı yuvarlak kesim içindir; öteki kesimler Ayarlar → “Kesim farkları (%)” ile hesaplanır. Farkı boş kesim satışa kapalıdır.
 - Fiyatı boş taş/çap atölyede satışa kapalıdır. Stok kartı olmayan ürün ve taş sayılmaz, sınırsız satılır.
 - Ödeme havale/EFT'dir; panelden “Ödeme geldi” ile onaylanır.
-- Yeni siparişte satıcıya e-posta gider (`worker/eposta.js`, gönderen `siparis@tassifasi.com`). Alıcı panelden ayarlanır, Cloudflare'de doğrulanmış olmalıdır. Müşteriye e-posta gönderilmez.
+- Yeni siparişte satıcıya e-posta gider (`worker/eposta.js`, gönderen `siparis@tasname.com`). Alıcı panelden ayarlanır, Cloudflare'de doğrulanmış olmalıdır. Müşteriye e-posta gönderilmez.
 - Panel şifresi veritabanında yalnız SHA-256 özetiyle durur (`settings.panel_hash`); bu yüzden uzun ve rastgele olmalıdır.
 - Şema değişikliği yayınla gelmez: önce `npx wrangler d1 migrations apply tassifasi --remote`.
 

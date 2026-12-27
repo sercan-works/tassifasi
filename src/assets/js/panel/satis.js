@@ -102,7 +102,7 @@ export function satisYeni() {
     const kargo = sessiz(() => oku(g.kargo)) || 0; ozet.replaceChildren(...[["Ara toplam", tl(ara)], ["Kargo", tl(kargo)], ["Toplam", tl(ara + kargo)], ...(mal == null || !ara ? [] : [["Tahmini brüt kâr", tlYuvarla(ara - mal)]])].map(([a, t]) => el("div", {}, el("dt", { textContent: a }), el("dd", { textContent: t }))));
   }
   function ekle() {
-    const r = { sec: kalemSecici(null, { tasarim: true }), link: el("input", { autocomplete: "off", placeholder: "https://tassifasi.com/atolye/#mm=8…" }), adet: el("input", { inputMode: "numeric", value: 1, autocomplete: "off" }), fiyat: tutar("", null), sonuc: el("p", { className: "satir__sonuc" }), elle: false };
+    const r = { sec: kalemSecici(null, { tasarim: true }), link: el("input", { autocomplete: "off", placeholder: "https://tasname.com/atolye/#mm=8…" }), adet: el("input", { inputMode: "numeric", value: 1, autocomplete: "off" }), fiyat: tutar("", null), sonuc: el("p", { className: "satir__sonuc" }), elle: false };
     r.fiyat.addEventListener("input", () => { r.elle = r.fiyat.value.trim() !== ""; });
     r.el = el("fieldset", { className: "satir" }, r.sec.el, alan("Müşterinin gönderdiği tasarım bağlantısı", r.link), el("div", { className: "satir__alanlar" }, alan("Adet", r.adet), alan("Satış fiyatı, tanesi (₺)", r.fiyat)), el("div", { className: "satir__alt" }, r.sonuc, dugme("Satırı sil", () => { if (satirlar.length === 1) return bildir("En az bir satır kalmalı.", true); satirlar.splice(satirlar.indexOf(r), 1); r.el.remove(); hesapla(); }, { tur: "pbtn--duz pbtn--kucuk" })));
     satirlar.push(r); kutu.append(r.el); hesapla();
