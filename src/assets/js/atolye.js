@@ -233,8 +233,8 @@ const encode = () => new URLSearchParams({ mm: val("mm"), b: val("bilek"), u: va
 let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => window.history.replaceState(null, "", `${location.pathname}${filled().length ? `#${encode()}` : ""}`), 300); }
 function share() {
   const label = (n) => $(`[name="${n}"]:checked + span`, form).textContent, list = counts().sort((a, b) => b.n - a.n).map((c) => `• ${c.n} adet ${fullName(c)}`).join("\n");
-  const text = `Merhaba Taş Şifası, atölyede bir bileklik tasarladım:\n${list}\nTaş: ${val("mm")} mm\nBilek: ${nf(+val("bilek"))} cm (${label("durus")})${val("ara") !== "0" ? `\nAra boncuk: ${val("ara")} adet ${label("metal")}` : ""}\nTasarım: ${location.origin}${location.pathname}#${encode()}`;
-  $("[data-wa]").href = `https://wa.me/${window.TS.wa}?text=${encodeURIComponent(filled().length ? text : "Merhaba Taş Şifası, bileklik tasarımı hakkında bilgi almak istiyorum.")}`;
+  const text = `Merhaba ${window.TS.name}, atölyede bir bileklik tasarladım:\n${list}\nTaş: ${val("mm")} mm\nBilek: ${nf(+val("bilek"))} cm (${label("durus")})${val("ara") !== "0" ? `\nAra boncuk: ${val("ara")} adet ${label("metal")}` : ""}\nTasarım: ${location.origin}${location.pathname}#${encode()}`;
+  $("[data-wa]").href = `https://wa.me/${window.TS.wa}?text=${encodeURIComponent(filled().length ? text : `Merhaba ${window.TS.name}, bileklik tasarımı hakkında bilgi almak istiyorum.`)}`;
 }
 
 /* ── Olaylar ── */
@@ -328,8 +328,8 @@ $("[data-view]").addEventListener("click", (e) => { const b = e.currentTarget, v
 $("[data-shot]").addEventListener("click", () => {
   if (!stage) return; stage.finish();
   const c = stage.snapshot(), x = c.getContext("2d"), logo = new Image();
-  logo.onload = () => { x.drawImage(logo, 60, 56, 250, 250 * logo.height / logo.width); c.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "tas-sifasi-bileklik.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }); };
-  logo.src = "/assets/img/brand/wordmark.webp";
+  logo.onload = () => { x.drawImage(logo, 60, 56, 250, 250 * logo.height / logo.width); c.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "tasname-bileklik.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }); };
+  logo.src = "/assets/img/brand/yazi-tasname.webp";
 });
 $("[data-link]").addEventListener("click", async (e) => {
   const url = `${location.origin}${location.pathname}#${encode()}`, b = e.currentTarget, old = "Bağlantıyı kopyala";

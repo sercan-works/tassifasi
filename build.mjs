@@ -1,4 +1,4 @@
-// Taş Şifası — statik dosya derleyici (bağımlılıksız).
+// Taşname — statik dosya derleyici (bağımlılıksız).
 //   node build.mjs           → dist/ klasörünü üretir
 //   node build.mjs --watch   → derler ve src/ değiştikçe yeniden derler (npm run dev bunu Worker ile birlikte açar)
 

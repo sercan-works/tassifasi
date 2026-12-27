@@ -1,4 +1,4 @@
-// Taş Şifası Worker'ı: mağaza API'si (/api/*) ve ürün gösteren sayfalar (sayfa.js). Kalan sayfalar statiktir, ASSETS'ten sunulur.
+// Taşname Worker'ı: mağaza API'si (/api/*) ve ürün gösteren sayfalar (sayfa.js). Kalan sayfalar statiktir, ASSETS'ten sunulur.
 import iller from "../src/data/cities.json" with { type: "json" };
 import { tasarimCoz, bileklikFiyati, eksikAdi, kargoUcreti, tl, MM } from "../src/assets/js/fiyat.js";
 import { urunAnahtari } from "../src/assets/js/maliyet.js";

@@ -1,4 +1,4 @@
-# Taş Şifası — tassifasi.com
+# Taşname — tassifasi.com
 
 Doğal taşlar ve kristaller için mağaza sitesi. Satış anahtarı kapalıyken siparişler **WhatsApp** üzerinden alınır:
 ziyaretçi ürünleri “Sipariş listem”e ekler, liste tek dokunuşla hazır bir WhatsApp mesajına dönüşür.

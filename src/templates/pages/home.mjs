@@ -13,7 +13,7 @@ function hero(ctx) {
     <div class="hero3d__flat" aria-hidden="true">${raw(emblemSVG())}</div>
     <div class="container hero3d__wrap">
       <div class="hero3d__copy hero3d__copy--a">
-        <h1 class="display hero3d__title">Doğanın sessiz şifası, avucunuzda.</h1>
+        <h1 class="display hero3d__title">Doğanın sessiz güzelliği, avucunuzda.</h1>
         <p class="hero3d__lead">Doğum haritana ve niyetine göre taşlarını bul, bilekliğini boncuk boncuk kendin tasarla.</p>
         <div class="hero3d__actions">
           <a class="btn btn--light btn--lg" href="/tas-haritam/">Taşımı bul ${icon("arrow")}</a>
@@ -221,7 +221,7 @@ function steps(ctx) {
     </div>
     <div class="steps__cta">
       <button class="btn btn--lg" type="button" data-list-open>${icon("bag")} Listemi aç</button>
-      <a class="btn btn--ghost btn--lg" href="${waHref(ctx, "Merhaba Taş Şifası, sipariş vermek istiyorum.")}" target="_blank" rel="noopener">${icon("whatsapp")} Doğrudan yazın</a>
+      <a class="btn btn--ghost btn--lg" href="${waHref(ctx, `Merhaba ${ctx.site.name}, sipariş vermek istiyorum.`)}" target="_blank" rel="noopener">${icon("whatsapp")} Doğrudan yazın</a>
     </div>
   </div>
 </section>`;
@@ -250,12 +250,12 @@ function care() {
 </section>`;
 }
 
-function quote() {
+function quote(ctx) {
   return html`<section class="section quote">
   <div class="container">
     ${icon("spark", "quote__mark")}
     <blockquote class="quote__text display" data-quote>Her taş, dünyanın binlerce yıllık sabrını taşır. Biz yalnızca onu, ona en çok ihtiyaç duyan ellere ulaştırırız.</blockquote>
-    <p class="quote__author">Taş Şifası</p>
+    <p class="quote__author">${ctx.site.name}</p>
   </div>
 </section>`;
 }
@@ -285,7 +285,7 @@ export function homePage(ctx) {
     name: ctx.site.name,
     description: ctx.site.description,
     url: ctx.site.url,
-    image: `${ctx.site.url}/assets/img/brand/og-image.jpg`,
+    image: `${ctx.site.url}/assets/img/brand/og-tasname.jpg`,
     logo: `${ctx.site.url}/assets/img/brand/icon-512.png`,
     telephone: `+${ctx.site.whatsapp}`,
     address: { "@type": "PostalAddress", addressLocality: ctx.site.city, addressRegion: ctx.site.region, addressCountry: "TR" },
@@ -296,6 +296,6 @@ export function homePage(ctx) {
     bodyClass: "is-home on-dark",
     modules: ["3d/hero.js"],
     jsonld,
-    content: html`${hero(ctx)}${marquee(ctx)}${paths(ctx)}${categories(ctx)}${intents(ctx)}${featured(ctx)}${chakras(ctx)}${zodiac(ctx)}${steps(ctx)}${care()}${quote()}${instagram(ctx)}`,
+    content: html`${hero(ctx)}${marquee(ctx)}${paths(ctx)}${categories(ctx)}${intents(ctx)}${featured(ctx)}${chakras(ctx)}${zodiac(ctx)}${steps(ctx)}${care()}${quote(ctx)}${instagram(ctx)}`,
   });
 }

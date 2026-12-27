@@ -21,7 +21,7 @@ async function ciz() {
   document.querySelectorAll("[data-nav] a").forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === `#${menu}`)); main.setAttribute("aria-busy", "true");
   try {
     const s = await sayfa(yol.match(kalip)?.[1]); if (no !== sira) return;
-    $("[data-baslik]").textContent = s.baslik; document.title = `${s.baslik} | Taş Şifası panel`;
+    $("[data-baslik]").textContent = s.baslik; document.title = `${s.baslik} | Taşname panel`;
     $("[data-eylem]").replaceChildren(...[s.eylem].flat().filter(Boolean)); $("[data-geri]").replaceChildren(...(s.geri ? [el("a", { href: `#${s.geri[0]}` }, ikon("geri"), s.geri[1])] : []));
     main.replaceChildren(...s.icerik.flat(2).filter(Boolean)); if (!ayniSayfa) scrollTo(0, 0);
   } catch (e) { if (no === sira) bildir(e.message, true); } finally { if (no === sira) main.removeAttribute("aria-busy"); }

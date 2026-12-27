@@ -1,4 +1,4 @@
-// Taş Şifası — ürün ve taş illüstrasyonları (SVG).
+// Taşname — ürün ve taş illüstrasyonları (SVG).
 // Gerçek fotoğraf gelene kadar her ürün, taşın renk paleti ve dokusuyla çizilir.
 // Çıktı 240×240 viewBox'lı, kendi içinde bağımsız bir SVG dosyasıdır.
 

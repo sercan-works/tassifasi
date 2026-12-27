@@ -1,4 +1,4 @@
-/* Taş Şifası — yönetim paneli. Yerleşim Novamik panelinden: yan menü, üst çubuk, kartlar. */
+/* Taşname — yönetim paneli. Yerleşim Novamik panelinden: yan menü, üst çubuk, kartlar. */
 :root { --yan-w: 244px; --zemin: #F3EEE3; --seri-1: #1B7046; --seri-2: #C8813C; --izgara: #E9E1D2; --iyi: #2F6E45; --iyi-z: #DFECDB; --az: #8A5A12; --az-z: #F7E8CC; --kotu: #97392B; --kotu-z: #F6DFD8; --bilgi: #35606F; --bilgi-z: #DDE9EC; }
 body.panel { background: var(--zemin); font-size: 15px; line-height: 1.5; }
 .panel a { color: var(--forest); }

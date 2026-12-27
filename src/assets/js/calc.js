@@ -1,4 +1,4 @@
-// Taş Şifası — hesap motoru. Saf fonksiyonlar: tarayıcıda ve Node testlerinde aynı kod çalışır, ağa istek atmaz.
+// Taşname — hesap motoru. Saf fonksiyonlar: tarayıcıda ve Node testlerinde aynı kod çalışır, ağa istek atmaz.
 import { BICIM } from "./bicim.js";
 
 const RAD = Math.PI / 180;

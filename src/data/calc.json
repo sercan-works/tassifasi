@@ -26,7 +26,7 @@
     "9":  { "title": "Bilge",      "stones": ["kirmizi-jasp", "malahit"],  "text": "Veren, tamamlayan, geniş bakan." },
     "11": { "title": "Sezgisel",   "stones": ["labradorit", "ay-tasi"],    "text": "Usta sayı: ilham veren, sezgisi güçlü." },
     "22": { "title": "Usta kurucu", "stones": ["lapis-lazuli", "hematit"], "text": "Usta sayı: büyük hayali somuta çeviren." },
-    "33": { "title": "Usta şifacı", "stones": ["pembe-kuvars", "seffaf-kuvars"], "text": "Usta sayı: karşılıksız veren, yol gösteren." }
+    "33": { "title": "Usta rehber", "stones": ["pembe-kuvars", "seffaf-kuvars"], "text": "Usta sayı: karşılıksız veren, yol gösteren." }
   },
   "weekdays": [
     { "day": "Pazar",     "planet": "Güneş",   "stones": ["sitrin", "kaplan-gozu"] },

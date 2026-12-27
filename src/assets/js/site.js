@@ -1,9 +1,9 @@
-/* Taş Şifası — etkileşimler: üst bilgi, menü, sipariş listesi (WhatsApp), sekmeler, koleksiyon ve rehber süzgeçleri, iletişim formu. */
+/* Taşname — etkileşimler: üst bilgi, menü, sipariş listesi (WhatsApp), sekmeler, koleksiyon ve rehber süzgeçleri, iletişim formu. */
 (function () {
   "use strict";
 
   var doc = document;
-  var TS = window.TS || { wa: "905454467721", name: "Taş Şifası", url: location.origin };
+  var TS = window.TS || { wa: "905454467721", name: "Taşname", url: location.origin };
   var KEY = "tassifasi:list:v1";
   var nf = new Intl.NumberFormat("tr-TR");
 

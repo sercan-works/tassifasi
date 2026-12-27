@@ -2,7 +2,7 @@
   "name": "tassifasi",
   "version": "1.0.0",
   "private": true,
-  "description": "Taş Şifası — doğal taşlar ve kristaller için statik vitrin sitesi",
+  "description": "Taşname — doğal taşlar ve kristaller için statik vitrin sitesi",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

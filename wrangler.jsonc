@@ -1,5 +1,5 @@
 {
-  // Taş Şifası — statik sayfalar (dist/) + Worker (mağaza API'si ve ürün gösteren sayfalar) + D1 veritabanı + R2 (ürün fotoğrafları).
+  // Taşname — statik sayfalar (dist/) + Worker (mağaza API'si ve ürün gösteren sayfalar) + D1 veritabanı + R2 (ürün fotoğrafları).
   // Cloudflare Workers Builds her push'ta "node build.mjs" ile dist/ üretir, ardından "npx wrangler deploy" ile yayınlar.
   // Şema değişikliği yayınla birlikte uygulanmaz: önce "npx wrangler d1 migrations apply tassifasi --remote".
   "$schema": "node_modules/wrangler/config-schema.json",

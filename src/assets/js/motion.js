@@ -1,4 +1,4 @@
-/* Taş Şifası — GSAP sahneleri: amblem çizimi, başlık, akan şerit, belirmeler, çakra yolculuğu, adımlar, alıntı, listeye uçuş. */
+/* Taşname — GSAP sahneleri: amblem çizimi, başlık, akan şerit, belirmeler, çakra yolculuğu, adımlar, alıntı, listeye uçuş. */
 (function () {
   "use strict";
 

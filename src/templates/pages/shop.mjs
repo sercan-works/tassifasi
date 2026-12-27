@@ -56,7 +56,7 @@ export function collectionPage(ctx) {
       <p>Aradığınız taşı WhatsApp'tan sorun; elimizde varsa hemen paylaşalım.</p>
       <div class="shop__empty-actions">
         <button class="btn btn--ghost" type="button" data-reset>Filtreleri temizle</button>
-        <a class="btn btn--wa" href="${waHref(ctx, "Merhaba Taş Şifası, sitede bulamadığım bir taşı soracaktım: ")}" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp'tan sorun</a>
+        <a class="btn btn--wa" href="${waHref(ctx, `Merhaba ${ctx.site.name}, sitede bulamadığım bir taşı soracaktım: `)}" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp'tan sorun</a>
       </div>
     </div>
     <p class="shop__note">${icon("spark")} ${ctx.products.every((p) => p.images.length) ? "" : "Fotoğrafı olmayan ürünlerin görselleri temsilidir. "}Doğal taşların her biri eşsizdir; renk, desen ve boyut farklılık gösterebilir. Gönderilecek taşın gerçek fotoğrafını WhatsApp'tan isteyebilirsiniz.</p>
@@ -87,7 +87,7 @@ export function productPage(ctx, p) {
     .slice(0, 4)
     .map(([, q]) => q);
 
-  const askText = `Merhaba Taş Şifası, "${p.name}" hakkında bilgi almak istiyorum.\n${ctx.site.url}/urun/${p.slug}/`;
+  const askText = `Merhaba ${ctx.site.name}, "${p.name}" hakkında bilgi almak istiyorum.\n${ctx.site.url}/urun/${p.slug}/`;
   const names = (list, map) => list.map((s) => map[s].name).join(", ");
 
   const content = html`<section class="product" data-product-page style="--tint:${main.palette.light}">

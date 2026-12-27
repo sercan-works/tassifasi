@@ -1,4 +1,4 @@
-/* Taş Şifası — ödeme ve sipariş takibi (yönetim paneli: panel.css) */
+/* Taşname — ödeme ve sipariş takibi (yönetim paneli: panel.css) */
 .store { padding-block: clamp(28px, 5vw, 64px) clamp(64px, 8vw, 110px); }
 .store__title { font-size: clamp(1.85rem, 3.7vw, 2.89rem); margin-bottom: 28px; }
 .store__empty { display: grid; justify-items: start; gap: 20px; font-size: 1.1rem; }

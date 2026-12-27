@@ -16,14 +16,14 @@ function header(ctx, path, steps) {
   <div class="container site-header__inner">
     <a class="brand" href="/" aria-label="${ctx.site.name} — ana sayfa">
       <img class="brand__emblem" src="/assets/img/brand/emblem.webp" alt="" width="463" height="419">
-      <img class="brand__word" src="/assets/img/brand/wordmark.webp" alt="${ctx.site.name}" width="516" height="141">
+      <img class="brand__word" src="/assets/img/brand/yazi-tasname.webp" alt="${ctx.site.name}" width="572" height="145">
     </a>
     ${steps || html`<nav class="nav" aria-label="Ana menü">
       ${NAV.map((n) => html`<a class="nav__link${path.startsWith(n.href) ? " is-active" : ""}" href="${n.href}"${path.startsWith(n.href) ? raw(' aria-current="page"') : ""}>${n.label}</a>`)}
     </nav>`}
     <div class="site-header__actions">
       ${steps ? "" : html`<a class="icon-btn hide-sm" href="${igHref(ctx)}" target="_blank" rel="noopener" aria-label="Instagram">${icon("instagram")}</a>
-      <a class="icon-btn hide-sm" href="${waHref(ctx, "Merhaba Taş Şifası, ")}" target="_blank" rel="noopener" aria-label="WhatsApp">${icon("whatsapp")}</a>`}
+      <a class="icon-btn hide-sm" href="${waHref(ctx, `Merhaba ${ctx.site.name}, `)}" target="_blank" rel="noopener" aria-label="WhatsApp">${icon("whatsapp")}</a>`}
       <button class="list-btn" type="button" data-list-open aria-controls="list-drawer" aria-label="Sipariş listem">
         ${icon("bag")}<span class="list-btn__label">Listem</span><span class="list-btn__count" data-list-count hidden>0</span>
       </button>
@@ -36,7 +36,7 @@ function header(ctx, path, steps) {
 function mobileMenu(ctx) {
   return html`<div class="mobile-menu" id="mobile-menu" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Menü">
   <div class="mobile-menu__top">
-    <img src="/assets/img/brand/wordmark.webp" alt="${ctx.site.name}" width="516" height="141" class="mobile-menu__word">
+    <img src="/assets/img/brand/yazi-tasname.webp" alt="${ctx.site.name}" width="572" height="145" class="mobile-menu__word">
     <button class="icon-btn" type="button" data-menu-close aria-label="Menüyü kapat">${icon("close")}</button>
   </div>
   <nav class="mobile-menu__nav" aria-label="Mobil menü">
@@ -44,7 +44,7 @@ function mobileMenu(ctx) {
     ${NAV.map((n) => html`<a href="${n.href}">${n.label}</a>`)}
   </nav>
   <div class="mobile-menu__foot">
-    <a class="btn btn--wa btn--block" href="${waHref(ctx, "Merhaba Taş Şifası, ")}" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp'tan yazın</a>
+    <a class="btn btn--wa btn--block" href="${waHref(ctx, `Merhaba ${ctx.site.name}, `)}" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp'tan yazın</a>
     <a class="btn btn--ghost btn--block" href="${igHref(ctx)}" target="_blank" rel="noopener">${icon("instagram")} @${ctx.site.instagram}</a>
   </div>
 </div>`;
@@ -82,7 +82,7 @@ function footer(ctx) {
   <div class="container">
     <div class="site-footer__grid">
       <div class="site-footer__brand">
-        <img src="/assets/img/brand/logo.webp" alt="${ctx.site.name} — ${ctx.site.tagline}" width="532" height="648" loading="lazy" class="site-footer__logo">
+        <img src="/assets/img/brand/logo-tasname.webp" alt="${ctx.site.name} — ${ctx.site.tagline}" width="532" height="648" loading="lazy" class="site-footer__logo">
         <p>${ctx.site.description}</p>
       </div>
       <div>
@@ -105,7 +105,7 @@ function footer(ctx) {
       <div>
         <h3 class="site-footer__title">İletişim</h3>
         <ul class="site-footer__contact">
-          <li><a href="${waHref(ctx, "Merhaba Taş Şifası, ")}" target="_blank" rel="noopener">${icon("whatsapp")} ${ctx.site.phoneDisplay}</a></li>
+          <li><a href="${waHref(ctx, `Merhaba ${ctx.site.name}, `)}" target="_blank" rel="noopener">${icon("whatsapp")} ${ctx.site.phoneDisplay}</a></li>
           <li><a href="${igHref(ctx)}" target="_blank" rel="noopener">${icon("instagram")} @${ctx.site.instagram}</a></li>
           <li><span>${icon("pin")} ${ctx.site.city} / ${ctx.site.region}</span></li>
         </ul>
@@ -140,7 +140,7 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ""}
 <meta property="og:title" content="${fullTitle}">
 <meta property="og:description" content="${desc}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${ctx.site.url}${image || "/assets/img/brand/og-image.jpg"}">
+<meta property="og:image" content="${ctx.site.url}${image || "/assets/img/brand/og-tasname.jpg"}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/img/brand/icon-192.png" type="image/png">
@@ -170,7 +170,7 @@ ${header(ctx, path, steps)}
 ${content}
 </main>
 ${steps ? "" : html`${footer(ctx)}
-<a class="wa-float" href="${waHref(ctx, "Merhaba Taş Şifası, ")}" target="_blank" rel="noopener" aria-label="WhatsApp'tan yazın">${icon("whatsapp")}</a>
+<a class="wa-float" href="${waHref(ctx, `Merhaba ${ctx.site.name}, `)}" target="_blank" rel="noopener" aria-label="WhatsApp'tan yazın">${icon("whatsapp")}</a>
 ${mobileMenu(ctx)}`}
 ${drawer()}
 <div class="toasts" data-toasts aria-live="polite"></div>

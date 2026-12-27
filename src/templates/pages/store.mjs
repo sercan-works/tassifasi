@@ -65,10 +65,10 @@ export function adminPage(ctx) {
 <link rel="stylesheet" href="/assets/css/site.css?v=${ctx.version}"><link rel="stylesheet" href="/assets/css/panel.css?v=${ctx.version}"></head>
 <body class="panel">
 <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true">${Object.entries(SIMGE).map(([ad, d]) => html`<symbol id="p-${ad}" viewBox="0 0 24 24">${raw(d)}</symbol>`)}</svg>
-<form class="giris" data-giris hidden><img src="/assets/img/brand/wordmark.webp" alt="${ctx.site.name}" width="516" height="141"><div class="alan"><label for="sifre">Panel şifresi</label><input type="password" id="sifre" autocomplete="current-password" required></div><button class="pbtn pbtn--lg">Giriş yap</button></form>
+<form class="giris" data-giris hidden><img src="/assets/img/brand/yazi-tasname.webp" alt="${ctx.site.name}" width="572" height="145"><div class="alan"><label for="sifre">Panel şifresi</label><input type="password" id="sifre" autocomplete="current-password" required></div><button class="pbtn pbtn--lg">Giriş yap</button></form>
 <div class="kabuk" data-kabuk hidden>
   <aside class="yan" id="menu">
-    <a class="yan__marka" href="#"><img src="/assets/img/brand/wordmark.webp" alt="${ctx.site.name}" width="516" height="141"><span>Panel</span></a>
+    <a class="yan__marka" href="#"><img src="/assets/img/brand/yazi-tasname.webp" alt="${ctx.site.name}" width="572" height="145"><span>Panel</span></a>
     <nav aria-label="Panel" data-nav>${MENU.map(([grup, ogeler]) => html`${grup ? html`<p>${grup}</p>` : ""}${ogeler.map(([yol, ad, metin, sayac]) => html`<a href="#${yol}">${simge(ad)}${metin}${sayac ? html`<span data-sayac="${yol}" title="${sayac}" hidden></span>` : ""}</a>`)}`)}</nav>
     <div class="yan__alt"><a href="/" target="_blank">${simge("dis")}Siteyi gör</a><button type="button" data-cikis>${simge("cikis")}Çıkış</button></div>
   </aside>

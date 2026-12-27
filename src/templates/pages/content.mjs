@@ -102,15 +102,15 @@ export function aboutPage(ctx) {
     <div>
       <p class="eyebrow">${icon("spark")}Hikâyemiz</p>
       <h1 class="display page-hero__title">${emph("Marmara'nın kıyısından, *taşların* sessiz diline")}</h1>
-      <p class="lead">Taş Şifası, doğal taşlara duyulan merak ve sevgiyle ${ctx.site.city}'da doğdu.</p>
+      <p class="lead">${ctx.site.name}, doğal taşlara duyulan merak ve sevgiyle ${ctx.site.city}'da doğdu.</p>
     </div>
-    <div class="about-hero__logo" data-float><img src="/assets/img/brand/logo.webp" alt="${ctx.site.name} logosu" width="532" height="648"></div>
+    <div class="about-hero__logo" data-float><img src="/assets/img/brand/logo-tasname.webp" alt="${ctx.site.name} logosu" width="532" height="648"></div>
   </div>
 </section>
 <section class="section section--tight">
   <div class="container prose" data-reveal>
     <p class="prose__lead display">Her taşın, milyonlarca yıl süren bir oluşum hikâyesi var. Biz bu hikâyeyi, onu taşıyacak kişiye özenle ulaştırmayı seviyoruz.</p>
-    <p>Bir ametistin morunda, bir labradoritin içinden geçen mavi ışıkta ya da avuç içine sığan bir pembe kuvarsta insanı durduran bir şey var. Taş Şifası bu duygudan doğdu: doğanın en sabırlı eserlerini, onlara ihtiyaç duyan ellere ulaştırmak.</p>
+    <p>Bir ametistin morunda, bir labradoritin içinden geçen mavi ışıkta ya da avuç içine sığan bir pembe kuvarsta insanı durduran bir şey var. ${ctx.site.name} bu duygudan doğdu: doğanın en sabırlı eserlerini, onlara ihtiyaç duyan ellere ulaştırmak.</p>
     <p>Taşlarımızı tek tek elden geçirir, renklerine, dokularına ve üzerimizde bıraktıkları hisse bakarak seçeriz. Her taşın gelenekte hangi niyetlere eşlik ettiğini, nasıl bakılması gerektiğini anlatır; siparişinizi niyetle paketleriz.</p>
     <p>Doğal taşların hiçbiri bir diğerinin aynısı değildir. Size ulaşan taş, yalnızca size ait olan tek bir parçadır.</p>
   </div>
@@ -128,12 +128,12 @@ export function aboutPage(ctx) {
     <h2 class="display h2" data-reveal>${emph("Size eşlik edecek *taşı* birlikte seçelim")}</h2>
     <p class="lead">Hangi taşın size uygun olduğundan emin değil misiniz? Bize yazın, niyetinizi dinleyip önerelim.</p>
     <div class="cta-band__actions">
-      <a class="btn btn--wa btn--lg" href="${waHref(ctx, "Merhaba Taş Şifası, bana uygun bir taş önerebilir misiniz?")}" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp'tan yazın</a>
+      <a class="btn btn--wa btn--lg" href="${waHref(ctx, `Merhaba ${ctx.site.name}, bana uygun bir taş önerebilir misiniz?`)}" target="_blank" rel="noopener">${icon("whatsapp")} WhatsApp'tan yazın</a>
       <a class="btn btn--ghost btn--lg" href="/koleksiyon/">Koleksiyonu gör ${icon("arrow")}</a>
     </div>
   </div>
 </section>`;
-  return layout(ctx, { title: "Hikâyemiz", description: `Taş Şifası, doğal taşlara duyulan sevgiyle ${ctx.site.city}'da doğdu. Taşlarımızı tek tek seçer, niyetle paketleriz.`, path: "/hakkimizda/", bodyClass: "is-about", content });
+  return layout(ctx, { title: "Hikâyemiz", description: `${ctx.site.name}, doğal taşlara duyulan sevgiyle ${ctx.site.city}'da doğdu. Taşlarımızı tek tek seçer, niyetle paketleriz.`, path: "/hakkimizda/", bodyClass: "is-about", content });
 }
 
 /* ───────────── İletişim + SSS ───────────── */
@@ -161,7 +161,7 @@ export function contactPage(ctx) {
 <section class="section section--tight">
   <div class="container">
     <div class="contact-cards" data-stagger>
-      <a class="contact-card contact-card--wa" href="${waHref(ctx, "Merhaba Taş Şifası, ")}" target="_blank" rel="noopener">
+      <a class="contact-card contact-card--wa" href="${waHref(ctx, `Merhaba ${ctx.site.name}, `)}" target="_blank" rel="noopener">
         <span class="contact-card__icon">${icon("whatsapp")}</span>
         <span class="contact-card__label">WhatsApp</span>
         <strong class="contact-card__value">${ctx.site.phoneDisplay}</strong>
@@ -248,7 +248,7 @@ export function infoPage(ctx) {
     <h2 class="display">Çerezler ve üçüncü taraflar</h2>
     <p>Sitemiz reklam ya da takip çerezi kullanmaz. İletişim sayfasındaki harita Google Haritalar tarafından sağlanır ve Google'ın kendi gizlilik politikasına tabidir. WhatsApp ve Instagram bağlantıları ilgili hizmetlerin sayfalarını açar.</p>
     <h2 class="display">İletişim</h2>
-    <p>${ctx.site.name} · ${ctx.site.city} / ${ctx.site.region} · WhatsApp: <a href="${waHref(ctx, "Merhaba Taş Şifası, ")}" target="_blank" rel="noopener">${ctx.site.phoneDisplay}</a></p>
+    <p>${ctx.site.name} · ${ctx.site.city} / ${ctx.site.region} · WhatsApp: <a href="${waHref(ctx, `Merhaba ${ctx.site.name}, `)}" target="_blank" rel="noopener">${ctx.site.phoneDisplay}</a></p>
   </div>
 </section>`;
   return layout(ctx, { title: "Bilgilendirme & Gizlilik", description: "Sağlık beyanı, ürün görselleri, kişisel veriler ve çerezler hakkında bilgilendirme.", path: "/bilgilendirme/", bodyClass: "is-info", content });
